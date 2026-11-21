@@ -43,7 +43,7 @@ class WelcomeState extends State<WelcomePage> {
           child: Column(
             children: [
 
-              const SizedBox(height: 60),
+              const SizedBox(height: 50),
 
               // App Logo
               Image.asset(
