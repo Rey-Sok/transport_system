@@ -1,10 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 
 class TicketDetailPage extends StatelessWidget {
-  const TicketDetailPage({super.key});
+  final Map<String, String> ticket;
+
+  const TicketDetailPage({super.key, required this.ticket});
 
   @override
   Widget build(BuildContext context) {
+    final route = (ticket['route'] ?? '').split(' ➔ ');
+    final departure = route.isNotEmpty ? route.first : '';
+    final arrival = route.length > 1 ? route.last : '';
+    final departureTime = ticket['departure_time'] ?? ticket['time'] ?? '';
+    final arrivalTime = ticket['arrival_time'] ?? ticket['time'] ?? '';
+    final duration = ticket['duration'] ?? '';
+    final departureStation = ticket['departure_station'] ?? departure;
+    final departureAddress = ticket['departure_address'] ?? 'មិនមានអាសយដ្ឋាន';
+    final arrivalStation = ticket['arrival_station'] ?? arrival;
+    final arrivalAddress = ticket['arrival_address'] ?? 'មិនមានអាសយដ្ឋាន';
+    final status = ticket['status'] ?? 'paid';
+    final statusText = status == 'paid' ? 'បានបង់លុយ' : 'កំពុងរង់ចាំ';
+    final statusColor = status == 'paid'
+        ? const Color(0xFF059669)
+        : const Color(0xFFCA8A04);
+    final statusBackground = status == 'paid'
+        ? const Color(0xFFECFDF5)
+        : const Color(0xFFFFFBEB);
+    final ticketNumber = ticket['ticket_number'] ?? '';
+    final phone = ticket['phone'] ?? '';
+    final qrData =
+        'TICKET:$ticketNumber|ROUTE:${ticket['route'] ?? ''}|'
+        'DATE:${ticket['date'] ?? ''}|SEATS:${ticket['seats'] ?? ''}';
+
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A), // ពណ៌ខៀវងងឹតខាងលើ[cite: 15]
       body: SafeArea(
@@ -70,16 +98,16 @@ class TicketDetailPage extends StatelessWidget {
                               children: [
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: const [
+                                  children: [
                                     Text(
-                                      '09:00 AM',
+                                      departureTime,
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
                                       ),
                                     ),
                                     Text(
-                                      'ភ្នំពេញ',
+                                      departure,
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: Colors.grey,
@@ -89,8 +117,8 @@ class TicketDetailPage extends StatelessWidget {
                                 ),
                                 Column(
                                   children: [
-                                    const Text(
-                                      '5h 45m',
+                                    Text(
+                                      duration,
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: Colors.grey,
@@ -144,16 +172,16 @@ class TicketDetailPage extends StatelessWidget {
                                 ),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: const [
+                                  children: [
                                     Text(
-                                      '02:45 PM',
+                                      arrivalTime,
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
                                       ),
                                     ),
                                     Text(
-                                      'សៀមរាប',
+                                      arrival,
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: Colors.grey,
@@ -170,8 +198,8 @@ class TicketDetailPage extends StatelessWidget {
                                 TextButton.icon(
                                   onPressed: () => _showLocationModal(
                                     context,
-                                    'ភ្នំពេញ (Phnom Penh)',
-                                    'វិថីព្រះស៊ីសុវត្ថិ ផ្សាររាត្រី',
+                                    departureStation,
+                                    departureAddress,
                                   ),
                                   icon: const Icon(
                                     Icons.location_on,
@@ -196,8 +224,8 @@ class TicketDetailPage extends StatelessWidget {
                                 TextButton.icon(
                                   onPressed: () => _showLocationModal(
                                     context,
-                                    'សៀមរាប (Siem Reap)',
-                                    'ស្ថានីយ៍កែវចិត្តា ចាស់ ក្រុងសៀមរាប',
+                                    arrivalStation,
+                                    arrivalAddress,
                                   ),
                                   icon: const Icon(
                                     Icons.location_on,
@@ -237,22 +265,25 @@ class TicketDetailPage extends StatelessWidget {
                         ),
                         child: Column(
                           children: [
-                            _buildDetailRow('ថ្ងៃចេញដំណើរ', '07-12-2026'),
+                            _buildDetailRow(
+                              'ថ្ងៃចេញដំណើរ',
+                              ticket['date'] ?? '',
+                            ),
                             const Divider(height: 20),
-                            _buildDetailRow('សំបុត្រ', '202634578893'),
+                            _buildDetailRow('សំបុត្រ', ticketNumber),
                             const Divider(height: 20),
-                            _buildDetailRow('លេខទូរស័ព្ទ', '0718880012'),
+                            _buildDetailRow('លេខទូរស័ព្ទ', phone),
                             const Divider(height: 20),
                             _buildDetailRow(
                               'កៅអី',
-                              'A1-05',
+                              ticket['seats'] ?? '',
                               valueColor: const Color(0xFF0F172A),
                               isBadge: true,
                             ),
                             const Divider(height: 20),
                             _buildDetailRow(
                               'តម្លៃ',
-                              '\$12.50',
+                              ticket['price'] ?? '',
                               valueColor: const Color(0xFFEA580C),
                             ),
                             const Divider(height: 20),
@@ -272,21 +303,23 @@ class TicketDetailPage extends StatelessWidget {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFECFDF5),
+                                    color: statusBackground,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Row(
-                                    children: const [
+                                    children: [
                                       Icon(
-                                        Icons.check,
+                                        status == 'paid'
+                                            ? Icons.check
+                                            : Icons.schedule,
                                         size: 12,
-                                        color: Color(0xFF059669),
+                                        color: statusColor,
                                       ),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        'បានបង់លុយ',
+                                        statusText,
                                         style: TextStyle(
-                                          color: Color(0xFF059669),
+                                          color: statusColor,
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -318,10 +351,10 @@ class TicketDetailPage extends StatelessWidget {
                                 border: Border.all(color: Colors.grey.shade300),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Icon(
-                                Icons.qr_code_2,
+                              child: QrImageView(
+                                data: qrData,
                                 size: 140,
-                                color: Color(0xFF0F172A),
+                                backgroundColor: Colors.white,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -349,20 +382,27 @@ class TicketDetailPage extends StatelessWidget {
                             ),
                             elevation: 0,
                           ),
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('បានរក្សាទុកសំបុត្រជោគជ័យ!'),
+                          onPressed: () async {
+                            await SharePlus.instance.share(
+                              ShareParams(
+                                subject: 'សំបុត្រធ្វើដំណើរ',
+                                text:
+                                    'លេខសំបុត្រ: $ticketNumber\n'
+                                    'ថ្ងៃ: ${ticket['date'] ?? ''}\n'
+                                    'ម៉ោង: $departureTime\n'
+                                    'ផ្លូវ: ${ticket['route'] ?? ''}\n'
+                                    'កៅអី: ${ticket['seats'] ?? ''}\n'
+                                    'តម្លៃ: ${ticket['price'] ?? ''}',
                               ),
                             );
                           },
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: const [
-                              Icon(Icons.upload, color: Colors.white, size: 18),
+                              Icon(Icons.share, color: Colors.white, size: 18),
                               SizedBox(width: 8),
                               Text(
-                                'រក្សាទុក ឬ ចែករំលែកសំបុត្រ',
+                                'ចែករំលែកសំបុត្រ',
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 15,

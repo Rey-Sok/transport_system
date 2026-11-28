@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../home/screens/home_page.dart';
 import 'ticket_detail.dart';
 
 class TicketPage extends StatefulWidget {
@@ -18,36 +20,57 @@ class _TicketPageState extends State<TicketPage> {
       'bus': 'Hyundai Universe Sleeper',
       'date': 'Oct 12, 2026',
       'time': '08:30 AM',
+      'departure_time': '08:30 AM',
+      'arrival_time': '02:15 PM',
+      'duration': '5h 45m',
       'seats': 'A1 - 4',
       'price': '\$24.00',
       'total': '\$24.90',
+      'ticket_number': '202634578893',
+      'phone': '0718880012',
+      'status': 'paid',
+      'departure_station': 'សៀមរាប (Siem Reap)',
+      'departure_address': 'ស្ថានីយ៍កែវចិត្តា ចាស់ ក្រុងសៀមរាប',
+      'arrival_station': 'ភ្នំពេញ (Phnom Penh)',
+      'arrival_address': 'វិថីព្រះស៊ីសុវត្ថិ ផ្សាររាត្រី',
     },
     {
       'route': 'ភ្នំពេញ ➔ មណ្ឌលគិរី',
       'bus': 'Hyundai Universe Sleeper',
       'date': 'Oct 12, 2026',
       'time': '08:30 AM',
+      'departure_time': '08:30 AM',
+      'arrival_time': '12:45 PM',
+      'duration': '4h 15m',
       'seats': 'A1 - L02',
       'price': '\$18.50',
       'total': '\$24.90',
+      'ticket_number': '202634578894',
+      'phone': '0718880013',
+      'status': 'paid',
+      'departure_station': 'ភ្នំពេញ (Phnom Penh)',
+      'departure_address': 'វិថីព្រះស៊ីសុវត្ថិ ផ្សាររាត្រី',
+      'arrival_station': 'មណ្ឌលគិរី',
+      'arrival_address': 'ស្ថានីយ៍ក្រុងសែនមនោគមី',
     },
     {
       'route': 'ភ្នំពេញ ➔ សៀមរាប',
       'bus': 'Hyundai Universe Sks Sleeper',
       'date': 'Oct 12, 2026',
       'time': '08:30 AM',
+      'departure_time': '08:30 AM',
+      'arrival_time': '02:15 PM',
+      'duration': '5h 45m',
       'seats': 'A1 - U2',
       'price': '\$12.80',
       'total': '\$19.90',
-    },
-    {
-      'route': 'ភ្នំពេញ ➔ សៀមរាប',
-      'bus': 'Hyundai Universe Sks Sleeper',
-      'date': 'Oct 12, 2026',
-      'time': '08:30 AM',
-      'seats': 'A1 - U2',
-      'price': '\$12.80',
-      'total': '\$19.90',
+      'ticket_number': '202634578895',
+      'phone': '0718880014',
+      'status': 'paid',
+      'departure_station': 'ភ្នំពេញ (Phnom Penh)',
+      'departure_address': 'វិថីព្រះស៊ីសុវត្ថិ ផ្សាររាត្រី',
+      'arrival_station': 'សៀមរាប (Siem Reap)',
+      'arrival_address': 'ស្ថានីយ៍កែវចិត្តា ចាស់ ក្រុងសៀមរាប',
     },
   ];
 
@@ -96,26 +119,32 @@ class _TicketPageState extends State<TicketPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    ticket['route'] ?? '',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                      color: Color(0xFF0F172A),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      ticket['route'] ?? '',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                        color: Color(0xFF0F172A),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    ticket['bus'] ?? '',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey,
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      ticket['bus'] ?? '',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                               // រូបតំណាងរថយន្ត
                               const Icon(
@@ -134,11 +163,14 @@ class _TicketPageState extends State<TicketPage> {
                                 color: Colors.grey,
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                '${ticket['date']}  -  ',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey,
+                              Flexible(
+                                child: Text(
+                                  '${ticket['date'] ?? ''}  -  ',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const Icon(
@@ -184,13 +216,22 @@ class _TicketPageState extends State<TicketPage> {
                                   ),
                                 ],
                               ),
-                              GestureDetector(
-                                onTap: () {
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 6,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
                                       builder: (context) =>
-                                          const TicketDetailPage(),
+                                          TicketDetailPage(ticket: ticket),
                                     ),
                                   );
                                 },
@@ -252,7 +293,20 @@ class _TicketPageState extends State<TicketPage> {
   Widget _buildNavItem(IconData icon, String label, int index) {
     bool isSelected = _currentIndex == index;
     return GestureDetector(
-      onTap: () => setState(() => _currentIndex = index),
+      onTap: () {
+        if (index == 0) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const HomePage()),
+          );
+        } else if (index == 2) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('ទំព័រគណនីមិនទាន់មានទេ')),
+          );
+        } else {
+          setState(() => _currentIndex = index);
+        }
+      },
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
