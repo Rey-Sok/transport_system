@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+/* Design tokens. Change colors here and the whole panel follows. */
+@theme {
+  --color-ink: #12253f;        /* sidebar background (Figma navy) */
+  --color-ink-soft: #1d3556;   /* sidebar hover */
+  --color-accent: #e8590c;     /* Figma orange: active item, primary buttons */
+  --color-accent-dark: #c2480a;
+  --color-surface: #f4f6f8;    /* page background */
+  --color-line: #dde3ea;       /* borders */
+  --color-muted: #5d6b7a;      /* secondary text */
+  --font-family-sans: "Kantumruy Pro", system-ui, -apple-system, sans-serif;
+  --font-kantumruy: "Kantumruy Pro", system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-surface);
+  color: #17212c;
+  font-family: "Kantumruy Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
