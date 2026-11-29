@@ -1,3 +1,4 @@
+import 'package:cam_ride/core/widgets/floating_bottom_nav.dart';
 import 'package:flutter/material.dart';
 
 class TicketPage extends StatefulWidget {
@@ -14,6 +15,7 @@ class _TicketPageState extends State<TicketPage> {
       body: Center(
         child: Text("Tick List History Page"),
       ),
+      bottomNavigationBar: FloatingBottomNav(),
     );
   }
 }

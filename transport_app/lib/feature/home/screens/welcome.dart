@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
-import 'package:transport_app/core/constants/app_colors.dart';
-import 'package:transport_app/feature/auth/screens/login.dart';
+import 'package:cam_ride/core/constants/app_colors.dart';
+import 'package:cam_ride/feature/auth/screens/login.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
 
