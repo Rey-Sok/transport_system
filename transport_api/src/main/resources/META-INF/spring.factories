@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+transport.com.transport_api.config.DotenvEnvironmentPostProcessor
