@@ -4,6 +4,10 @@ import 'package:cam_ride/feature/home/screens/home_page.dart';
 
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/widgets/app_alert.dart';
+import '../../../core/widgets/calender.dart';
+import '../models/data_structure.dart';
+import '../providers/auth_provider.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -16,77 +20,103 @@ class _RegisterPageState extends State<RegisterPage> {
   // ---------- Controllers (to read what the user typed) ----------
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
-  final TextEditingController _birthDateController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
-  TextEditingController();
+      TextEditingController();
+
+  final AuthProvider _authProvider = AuthProvider();
 
   // ---------- Other values ----------
   final List<String> _genders = ['ប្រុស', 'ស្រី', 'ផ្សេងទៀត'];
+  final List<String> _genderApiValues = ['MALE', 'FEMALE', 'OTHER'];
   int _selectedGender = 0; // 0 = ប្រុស
+  DateTime? _selectedBirthDate;
   bool _hidePassword = true;
   bool _hideConfirmPassword = true;
   bool _acceptTerms = true;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
     _firstNameController.dispose();
     _lastNameController.dispose();
-    _birthDateController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _authProvider.dispose();
     super.dispose();
   }
 
-  // ---------- Open the calendar and pick a date ----------
-  Future<void> _pickBirthDate() async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(2000, 5, 15),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-    );
-
-    // picked is null if the user closes the calendar
-    if (picked != null) {
-      final month = picked.month.toString().padLeft(2, '0');
-      final day = picked.day.toString().padLeft(2, '0');
-      setState(() {
-        _birthDateController.text = '$month/$day/${picked.year}';
-      });
-    }
+  // Convert DateTime to API format (YYYY-MM-DD)
+  String _formatDateForAPI(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
   }
 
   // ---------- Called when user presses the register button ----------
-  void _onRegisterPressed() {
+  Future<void> _onRegisterPressed() async {
+    if (_isSubmitting) return;
+
+    // Validation
     if (!_acceptTerms) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('សូមយល់ព្រមតាមលក្ខខណ្ឌជាមុនសិន')),
-      );
+      AppAlert.warning('Please accept the terms and conditions.');
       return;
     }
 
-    if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ពាក្យសម្ងាត់មិនដូចគ្នា')),
-      );
+    final firstName = _firstNameController.text.trim();
+    final lastName = _lastNameController.text.trim();
+    final phone = _phoneController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final confirmPassword = _confirmPasswordController.text;
+    final birthDate = _selectedBirthDate;
+
+    if (firstName.isEmpty ||
+        lastName.isEmpty ||
+        phone.isEmpty ||
+        email.isEmpty ||
+        password.isEmpty) {
+      AppAlert.warning('Please fill in all required fields.');
       return;
     }
 
-    print('First name: ${_firstNameController.text}');
-    print('Last name: ${_lastNameController.text}');
-    print('Gender: ${_genders[_selectedGender]}');
-    print('Birth date: ${_birthDateController.text}');
-    print('Phone: ${_phoneController.text}');
-    print('Email: ${_emailController.text}');
-    // TODO: call your register API here
+    if (birthDate == null) {
+      AppAlert.warning('Please select your date of birth.');
+      return;
+    }
 
-    Navigator.pushReplacement(context,
-    MaterialPageRoute(builder: (context) => const HomePage()));
+    if (password != confirmPassword) {
+      AppAlert.error('Passwords do not match.');
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    final registered = await _authProvider.register(
+      RegisterRequest(
+        email: email,
+        password: password,
+        firstName: firstName,
+        lastName: lastName,
+        phone: phone,
+        dateOfBirth: _formatDateForAPI(birthDate),
+        gender: _genderApiValues[_selectedGender],
+      ),
+    );
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (registered) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomePage()),
+      );
+    }
   }
 
   // ---------- One decoration for all text fields (so we don't repeat) ----------
@@ -130,7 +160,10 @@ class _RegisterPageState extends State<RegisterPage> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSizes.peddingY, vertical: AppSizes.peddingX),
+            padding: EdgeInsets.symmetric(
+              horizontal: AppSizes.peddingY,
+              vertical: AppSizes.peddingX,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -151,9 +184,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 Center(
                   child: Text(
                     'បង្កើតគណនី',
-                    style: AppTextStyles.heading2.copyWith(
-                      color: Colors.white,
-                    ),
+                    style: AppTextStyles.heading2.copyWith(color: Colors.white),
                   ),
                 ),
 
@@ -234,11 +265,11 @@ class _RegisterPageState extends State<RegisterPage> {
                                 borderRadius: BorderRadius.circular(14),
                                 gradient: _selectedGender == i
                                     ? const LinearGradient(
-                                  colors: [
-                                    AppColors.primaryColor,
-                                    AppColors.secondaryColor,
-                                  ],
-                                )
+                                        colors: [
+                                          AppColors.primaryColor,
+                                          AppColors.secondaryColor,
+                                        ],
+                                      )
                                     : null,
                               ),
                               child: Text(
@@ -259,35 +290,18 @@ class _RegisterPageState extends State<RegisterPage> {
 
                 const SizedBox(height: 20),
 
-                // ---------- Birth date (label + small hint on the right) ----------
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _buildLabel('ថ្ងៃខែឆ្នាំកំណើត'),
-                    const Text(
-                      'ជ្រើសរើសថ្ងៃកំណើត',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
+                // ---------- Birth date ----------
+                _buildLabel('ថ្ងៃខែឆ្នាំកំណើត'),
                 const SizedBox(height: 8),
 
-                TextField(
-                  controller: _birthDateController,
-                  readOnly: true, // user can't type, only pick from calendar
-                  onTap: _pickBirthDate,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: _inputDecoration(
-                    hint: 'ថ្ងៃ/ខែ/ឆ្នាំ',
-                    icon: Icons.calendar_today_outlined,
-                    suffixIcon: const Icon(
-                      Icons.edit_calendar_outlined,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                MyDatePicker(
+                  initialValue: _selectedBirthDate,
+                  dialogTitle: 'ជ្រើសរើសថ្ងៃកំណើត',
+                  onDateChanged: (value) {
+                    setState(() {
+                      _selectedBirthDate = value;
+                    });
+                  },
                 ),
 
                 const SizedBox(height: 20),
@@ -411,9 +425,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             ),
                           ),
                           GestureDetector(
-                            onTap: () {
-
-                            },
+                            onTap: () {},
                             child: const Text(
                               'លក្ខខណ្ឌ',
                               style: TextStyle(
@@ -467,29 +479,38 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                   ),
                   child: ElevatedButton(
-                    onPressed: _onRegisterPressed,
+                    onPressed: _isSubmitting ? null : _onRegisterPressed,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent, // show gradient
+                      backgroundColor: Colors.transparent,
                       shadowColor: Colors.transparent,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'ចុះឈ្មោះ',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'ចុះឈ្មោះ',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(Icons.arrow_forward, color: Colors.white),
+                            ],
                           ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward, color: Colors.white),
-                      ],
-                    ),
                   ),
                 ),
 

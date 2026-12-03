@@ -14,4 +14,6 @@ const Map<String, String> en = {
   'select_calendar_date': 'Select date',
   'cancel': 'Cancel',
   'confirm': 'OK',
+  'update': 'update',
+
 };

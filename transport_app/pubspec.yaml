@@ -12,6 +12,9 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   table_calendar: ^3.3.0
+  dio: ^5.11.1
+  flutter_secure_storage: ^11.2.0
+  shadcn_flutter: ^0.0.47
 
 dev_dependencies:
   flutter_test:

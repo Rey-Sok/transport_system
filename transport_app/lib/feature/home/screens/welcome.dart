@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:cam_ride/core/constants/app_colors.dart';
 import 'package:cam_ride/feature/auth/screens/login.dart';
@@ -15,37 +14,108 @@ class WelcomePage extends StatefulWidget {
 }
 
 class WelcomeState extends State<WelcomePage> {
-
-  // Default selected language
+  // ភាសាលំនាំដើម
   String selectedLanguage = 'km';
 
-  // Change language
+  // ប្តូរភាសា
   void selectLanguage(String language) {
     setState(() {
       selectedLanguage = language;
     });
   }
 
-  // Continue button
+  // ប៊ូតុងបន្ត
   void onContinue() {
     debugPrint('Selected language: $selectedLanguage');
-    Navigator.push(context, MaterialPageRoute(builder: (context) => LoginPage()));
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => LoginPage()),
+    );
+  }
+
+  // កាតជ្រើសរើសភាសា (ប្រើម្តងទៀតបានសម្រាប់ភាសាណាក៏បាន)
+  Widget _languageCard({
+    required String code,
+    required String flag,
+    required String title,
+    required String subtitle,
+  }) {
+    final isSelected = selectedLanguage == code;
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => selectLanguage(code),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: AppColors.cardLen,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.secondaryColor
+                  : AppColors.borderCard,
+              width: 2,
+            ),
+          ),
+          child: Row(
+            children: [
+              Text(flag, style: const TextStyle(fontSize: 32)),
+
+              const SizedBox(width: 16),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTextStyles.heading3.copyWith(
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: AppTextStyles.label.copyWith(
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // បង្ហាញសញ្ញាធីក
+              if (isSelected)
+                const Icon(
+                  Icons.check_circle,
+                  color: AppColors.primaryColor,
+                  size: 28,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-
       body: SafeArea(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSizes.peddingY, vertical: AppSizes.peddingX),
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSizes.peddingY,
+            vertical: AppSizes.peddingX,
+          ),
           child: Column(
             children: [
-
               const SizedBox(height: 50),
 
-              // App Logo
+              // ឡូហ្គោកម្មវិធី
               Image.asset(
                 'assets/icon/logoApp.png',
                 width: 130,
@@ -54,9 +124,10 @@ class WelcomeState extends State<WelcomePage> {
 
               const SizedBox(height: 16),
 
-              // Welcome Title
+              // ចំណងជើងស្វាគមន៍
               Text(
-                'Welcome to CamRide',
+                'សូមស្វាគមន៍មកកាន់ CamRide',
+                textAlign: TextAlign.center,
                 style: AppTextStyles.heading2.copyWith(
                   color: Colors.white,
                 ),
@@ -64,199 +135,57 @@ class WelcomeState extends State<WelcomePage> {
 
               const SizedBox(height: 12),
 
-              // Subtitle
+              // ចំណងជើងរង
               Text(
-                'Please select your preferred language',
+                'សូមជ្រើសរើសភាសាដែលអ្នកចូលចិត្ត',
+                textAlign: TextAlign.center,
                 style: AppTextStyles.body.copyWith(
-                  color: Colors.white.withOpacity(0.7),
+                  color: Colors.white.withValues(alpha: 0.7),
                 ),
               ),
 
               const Spacer(),
 
-              // Khmer Language
-              Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(18),
-
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-
-                  onTap: () {
-                    selectLanguage('km');
-                  },
-
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-
-                    decoration: BoxDecoration(
-                      color: AppColors.cardLen,
-                      borderRadius: BorderRadius.circular(18),
-
-                      border: Border.all(
-                        color: selectedLanguage == 'km'
-                            ? AppColors.secondaryColor
-                            : AppColors.borderCard,
-                        width: 2,
-                      ),
-                    ),
-
-                    child: Row(
-                      children: [
-
-                        const Text(
-                          '🇰🇭',
-                          style: TextStyle(fontSize: 32),
-                        ),
-
-                        const SizedBox(width: 16),
-
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-
-                              Text(
-                                'ភាសាខ្មែរ',
-                                style: AppTextStyles.heading3.copyWith(
-                                  color: Colors.white,
-                                ),
-                              ),
-
-                              Text(
-                                'Khmer',
-                                style: AppTextStyles.label.copyWith(
-                                  color: Colors.white70,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Show check icon
-                        if (selectedLanguage == 'km')
-                          const Icon(
-                            Icons.check_circle,
-                            color: AppColors.primaryColor,
-                            size: 28,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+              // ភាសាខ្មែរ
+              _languageCard(
+                code: 'km',
+                flag: '🇰🇭',
+                title: 'ភាសាខ្មែរ',
+                subtitle: 'Khmer',
               ),
 
               const SizedBox(height: 16),
 
-              // English Language
-              Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(18),
-
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-
-                  onTap: () {
-                    selectLanguage('en');
-                  },
-
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-
-                    decoration: BoxDecoration(
-                      color: AppColors.cardLen,
-                      borderRadius: BorderRadius.circular(18),
-
-                      border: Border.all(
-                        color: selectedLanguage == 'en'
-                            ? AppColors.secondaryColor
-                            : AppColors.borderCard,
-                        width: 2,
-                      ),
-                    ),
-
-                    child: Row(
-                      children: [
-
-                        const Text(
-                          '🇬🇧',
-                          style: TextStyle(fontSize: 32),
-                        ),
-
-                        const SizedBox(width: 16),
-
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-
-                              Text(
-                                'English',
-                                style: AppTextStyles.heading3.copyWith(
-                                  color: Colors.white,
-                                ),
-                              ),
-
-                              Text(
-                                'English',
-                                style: AppTextStyles.label.copyWith(
-                                  color: Colors.white70,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Show check icon
-                        if (selectedLanguage == 'en')
-                          const Icon(
-                            Icons.check_circle,
-                            color: AppColors.primaryColor,
-                            size: 28,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+              // ភាសាអង់គ្លេស
+              _languageCard(
+                code: 'en',
+                flag: '🇬🇧',
+                title: 'English',
+                subtitle: 'ភាសាអង់គ្លេស',
               ),
 
               const Spacer(),
 
-              // Continue Button
+              // ប៊ូតុងបន្ត
               SizedBox(
                 width: double.infinity,
                 height: 68,
-
                 child: ElevatedButton(
                   onPressed: onContinue,
-
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryColor,
                     foregroundColor: Colors.white,
                     elevation: 0,
-
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
                   ),
-
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-
-                      Text(
-                        'Continue',
-                        style: AppTextStyles.button,
-                      ),
-
+                      Text('បន្ត', style: AppTextStyles.button),
                       const SizedBox(width: 8),
-
-                      const Icon(
-                        Icons.arrow_forward,
-                        size: 24,
-                      ),
+                      const Icon(Icons.arrow_forward, size: 24),
                     ],
                   ),
                 ),
