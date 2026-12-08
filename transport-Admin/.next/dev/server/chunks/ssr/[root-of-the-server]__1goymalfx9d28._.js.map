@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 10, "column": 0}, "map": {"version":3,"sources":["file:///Users/ctrcomputer/Documents/transport_system/transport-Admin/src/app/page.tsx"],"sourcesContent":["import { redirect } from \"next/navigation\";\n\n// \"/\" has no content of its own. Send people to the dashboard.\nexport default function HomePage() {\n  redirect(\"/dashboard\");\n}\n"],"names":["HomePage"],"mappings":";;;;AAAA;AAAA;;AAGe,SAASA;IACtB,IAAA,iMAAQ,EAAC;AACX"}}]
+}
