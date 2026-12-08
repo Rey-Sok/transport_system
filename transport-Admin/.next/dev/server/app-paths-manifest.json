@@ -1,5 +1,10 @@
 {
   "/(auth)/login/page": "app/(auth)/login/page.js",
+  "/(dashboard)/bookings/page": "app/(dashboard)/bookings/page.js",
   "/(dashboard)/dashboard/page": "app/(dashboard)/dashboard/page.js",
+  "/(dashboard)/locations/page": "app/(dashboard)/locations/page.js",
+  "/(dashboard)/routes/page": "app/(dashboard)/routes/page.js",
+  "/(dashboard)/trips/page": "app/(dashboard)/trips/page.js",
+  "/api/v1/[...path]/route": "app/api/v1/[...path]/route.js",
   "/page": "app/page.js"
 }

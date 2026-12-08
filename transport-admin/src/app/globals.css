@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. Change colors here and the whole panel follows. */
+@theme {
+  --color-ink: #12253f;        /* sidebar background (Figma navy) */
+  --color-ink-soft: #1d3556;   /* sidebar hover */
+  --color-accent: #e8590c;     /* Figma orange: active item, primary buttons */
+  --color-accent-dark: #c2480a;
+  --color-surface: #f4f6f8;    /* page background */
+  --color-line: #dde3ea;       /* borders */
+  --color-muted: #5d6b7a;      /* secondary text */
+  --font-family-sans: "Kantumruy Pro", system-ui, -apple-system, sans-serif;
+  --font-kantumruy: "Kantumruy Pro", system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-surface);
+  color: #17212c;
+  font-family: "Kantumruy Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dashboard-theme :where(h1, h2, h3, p, span) {
+  transition: color 0.2s ease;
+}
+
+/* Dark theme overrides */
+html.dark {
+  --color-surface: #0b1322;
+  --color-line: #233248;
+  --color-muted: #94a3b8;
+}
+
+html.dark body {
+  background: #0b1322;
+  color: #e2e8f0;
+}
+
+html.dark .bg-white {
+  background-color: #131f33;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.bg-white,
+header,
+aside,
+section {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+html.dark .bg-surface\/50 {
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+html.dark .text-ink {
+  color: #f1f5f9;
+}
+
+html.dark .text-slate-600,
+html.dark .text-slate-700,
+html.dark .text-slate-800,
+html.dark .text-slate-900 {
+  color: #f1f5f9;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/50 {
+  background-color: #0f172a;
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-300 {
+  border-color: #233248;
+}
+
+html.dark .hover\:shadow-slate-200\/60:hover {
+  --tw-shadow-color: rgba(2, 6, 23, 0.55);
+}
+
+html.dark .bg-violet-50 {
+  background-color: rgba(139, 92, 246, 0.16);
+}
+html.dark .bg-cyan-50 {
+  background-color: rgba(6, 182, 212, 0.16);
+}
+html.dark .bg-green-50 {
+  background-color: rgba(34, 197, 94, 0.16);
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 {
+  color: #34d399;
+}
+html.dark .border-emerald-200,
+html.dark .border-emerald-300 {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+html.dark .bg-orange-50,
+html.dark .bg-orange-50\/50 {
+  background-color: rgba(232, 89, 12, 0.16);
+}
+html.dark .text-orange-700 {
+  color: #fb923c;
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.15);
+}
+html.dark .text-amber-700,
+html.dark .text-amber-800 {
+  color: #fbbf24;
+}
+html.dark .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+html.dark .bg-blue-50,
+html.dark .bg-blue-50\/30 {
+  background-color: rgba(59, 130, 246, 0.15);
+}
+html.dark .text-blue-700 {
+  color: #60a5fa;
+}
+html.dark .border-blue-200 {
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+html.dark .bg-purple-50 {
+  background-color: rgba(168, 85, 247, 0.15);
+}
+
+html.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+html.dark .text-red-700,
+html.dark .text-red-600 {
+  color: #f87171;
+}
+html.dark .border-red-200 {
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
+html.dark option {
+  background-color: #131f33;
+  color: #f1f5f9;
+}
+
+html.dark .hover\:bg-surface:hover {
+  background-color: #1e293b;
+}
+
+html.dark .hover\:bg-surface\/50:hover {
+  background-color: rgba(30, 41, 59, 0.55);
+}
+
+html.dark .hover\:bg-line:hover {
+  background-color: #29384f;
+}
