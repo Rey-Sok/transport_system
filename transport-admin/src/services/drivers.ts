@@ -33,6 +33,7 @@ export async function createStaff(payload: {
   phone_number?: string;
   password: string;
   role: "DRIVER" | "STAFF";
+  birthday?: string;
   license_number?: string;
   license_expiry?: string;
 }): Promise<ApiStaffView> {
@@ -48,6 +49,7 @@ export async function updateStaff(
     last_name?: string;
     phone_number?: string;
     role?: "DRIVER" | "STAFF" | "ADMIN";
+    birthday?: string;
     license_number?: string;
     license_expiry?: string;
   }

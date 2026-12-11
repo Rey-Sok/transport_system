@@ -44,6 +44,7 @@ export interface StaffUser {
   rating_avg?: number;
   profile_image?: string;
   gender?: string;
+  birthday?: string;
   nationality?: string;
   created_at?: string;
   last_login_at?: string;
@@ -101,6 +102,7 @@ export interface ApiStaffView {
   license_number?: string;
   license_expiry?: string;
   rating_avg?: number;
+  birthday?: string;
   created_at?: string;
   updated_at?: string;
   last_login_at?: string;
@@ -150,6 +152,7 @@ export interface ApiPassenger {
   email: string;
   phone_number: string;
   gender?: Gender | string;
+  birthday?: string;
   nationality?: string;
   status: AccountStatus;
   auth_provider?: string;

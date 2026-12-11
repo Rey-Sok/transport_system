@@ -48,6 +48,7 @@ export async function updateMe(payload: {
   last_name?: string;
   phone_number?: string;
   gender?: string;
+  birthday?: string;
   nationality?: string;
   profile_image?: string;
 }): Promise<StaffUser> {

@@ -7,21 +7,41 @@ import {
   MapPin,
   Clock,
   TrendingUp,
-  AlertCircle,
   Loader2,
-  X,
   RefreshCw,
   Pencil,
   Trash2,
   ListOrdered,
+  Route as RouteIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import PageHero from "@/components/ui/PageHero";
-import { createRoute, getRoutes, getRouteStations, updateRoute, updateRouteStatus } from "@/services/routes";
-import { createStation, deleteStation, updateStation } from "@/services/stations";
+import PageTopBar from "@/components/ui/PageTopBar";
+import KpiGrid, { type KpiItem } from "@/components/ui/KpiGrid";
+import DataCard from "@/components/ui/DataCard";
+import { BreakdownCard, QuickLinksCard } from "@/components/ui/PageInsights";
+import ModalShell from "@/components/ui/ModalShell";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import { ui } from "@/components/ui/uiClasses";
+import { Building2, CalendarClock } from "lucide-react";
+import {
+  createRoute,
+  getRoutes,
+  getRouteStations,
+  updateRoute,
+  updateRouteStatus,
+} from "@/services/routes";
+import {
+  createStation,
+  deleteStation,
+  updateStation,
+} from "@/services/stations";
 import { getLocations } from "@/services/locations";
 import { getApiErrorMessage } from "@/services/api";
-import { buildLocationMap, formatLocationName, formatRouteLabel } from "@/lib/format";
+import {
+  buildLocationMap,
+  formatLocationName,
+  formatRouteLabel,
+} from "@/lib/format";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { ApiLocation, ApiRoute, ApiStation } from "@/types/api";
 
@@ -55,7 +75,6 @@ export default function RoutesPage() {
   const [distanceKm, setDistanceKm] = useState("");
   const [durationMins, setDurationMins] = useState("");
 
-  // Route Stations modal (using /routes/{id}/stations + /stations)
   const [stationsRoute, setStationsRoute] = useState<ApiRoute | null>(null);
   const [stations, setStations] = useState<ApiStation[]>([]);
   const [stationsLoading, setStationsLoading] = useState(false);
@@ -69,7 +88,10 @@ export default function RoutesPage() {
     setLoading(true);
     setError("");
     try {
-      const [routesRes, locs] = await Promise.all([getRoutes({ page: 1, per_page: 100 }), getLocations()]);
+      const [routesRes, locs] = await Promise.all([
+        getRoutes({ page: 1, per_page: 100 }),
+        getLocations(),
+      ]);
       setRoutes(routesRes.data);
       setLocations(locs);
     } catch (err) {
@@ -147,7 +169,11 @@ export default function RoutesPage() {
     const nextStatus = r.status === "active" ? "inactive" : "active";
     try {
       await updateRouteStatus(r.route_id, nextStatus);
-      toast.success(nextStatus === "active" ? "បានបើកដំណើរការផ្លូវ" : "បានផ្អាកដំណើរការផ្លូវ");
+      toast.success(
+        nextStatus === "active"
+          ? "បានបើកដំណើរការផ្លូវ"
+          : "បានផ្អាកដំណើរការផ្លូវ"
+      );
       await loadData();
     } catch (err) {
       const msg = getApiErrorMessage(err);
@@ -227,147 +253,229 @@ export default function RoutesPage() {
   const activeCount = routes.filter((r) => r.status === "active").length;
   const avgDuration =
     routes.length > 0
-      ? Math.round(routes.reduce((s, r) => s + r.estimated_duration_minutes, 0) / routes.length)
+      ? Math.round(
+          routes.reduce((s, r) => s + r.estimated_duration_minutes, 0) /
+            routes.length
+        )
       : 0;
 
+  const kpiItems: KpiItem[] = [
+    {
+      id: "total",
+      label: "ផ្លូវសរុប",
+      value: routes.length,
+      note: "ផ្លូវទាំងអស់",
+      icon: RouteIcon,
+      tone: "accent",
+      featured: true,
+    },
+    {
+      id: "active",
+      label: "ផ្លូវសកម្ម",
+      value: activeCount,
+      note: "កំពុងដំណើរការ",
+      icon: TrendingUp,
+      tone: "emerald",
+    },
+    {
+      id: "locations",
+      label: "ទីតាំងសរុប",
+      value: locations.length,
+      note: "ស្ថានីយ៍ / ខេត្ត",
+      icon: MapPin,
+      tone: "blue",
+    },
+    {
+      id: "duration",
+      label: "រយៈពេលមធ្យម",
+      value: `${avgDuration} នាទី`,
+      note: "ពេលធ្វើដំណើរមធ្យម",
+      icon: Clock,
+      tone: "violet",
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
-      <PageHero
-        badge="ROUTES & STATIONS"
-        badgeIcon={MapPin}
+    <div className={ui.page}>
+      <PageTopBar
+        icon={RouteIcon}
         title="ការគ្រប់គ្រងផ្លូវធ្វើដំណើរ"
         description="គ្រប់គ្រងផ្លូវដឹកជញ្ជូន ចម្ងាយ រយៈពេលប៉ាន់ស្មាន និងស្ថានីយ៍ឈប់តាមផ្លូវ។"
         actions={
           <>
             <button
               type="button"
-              onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-white shadow-lg shadow-accent/25 transition hover:bg-accent-dark"
-            >
-              <Plus className="h-4 w-4" /> បន្ថែមផ្លូវថ្មី
-            </button>
-            <button
-              type="button"
               onClick={loadData}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-50"
+              className={ui.secondaryBtn}
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> ផ្ទុកឡើងវិញ
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              ផ្ទុកឡើងវិញ
+            </button>
+            <button type="button" onClick={openCreate} className={ui.primaryBtn}>
+              <Plus className="h-4 w-4" />
+              បន្ថែមផ្លូវថ្មី
             </button>
           </>
         }
-        metrics={[
-          { label: "ផ្លូវសរុប", value: routes.length, sublabel: "ក្នុងប្រព័ន្ធ", icon: MapPin, tone: "blue" },
-          { label: "ផ្លូវសកម្ម", value: activeCount, sublabel: "កំពុងដំណើរការ", icon: TrendingUp, tone: "emerald" },
-        ]}
       />
 
-      {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      <ErrorBanner message={error} onRetry={loadData} />
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[
-          { label: "ផ្លូវសរុប", value: routes.length, note: "ផ្លូវទាំងអស់", icon: MapPin, cls: "bg-blue-50 text-blue-600" },
-          { label: "ផ្លូវសកម្ម", value: activeCount, note: "កំពុងដំណើរការ", icon: TrendingUp, cls: "bg-emerald-50 text-emerald-600" },
-          { label: "ទីតាំងសរុប", value: locations.length, note: "ស្ថានីយ៍/ខេត្ត", icon: MapPin, cls: "bg-orange-50 text-accent" },
-          { label: "រយៈពេលមធ្យម", value: `${avgDuration} នាទី`, note: "ពេលធ្វើដំណើរមធ្យម", icon: Clock, cls: "bg-purple-50 text-purple-600" },
-        ].map((c) => (
-          <div key={c.label} className="rounded-xl border border-line bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-xs text-muted">{c.label}</p>
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${c.cls}`}>
-                <c.icon className="h-4 w-4" />
-              </span>
+      <KpiGrid items={kpiItems} loading={loading && routes.length === 0} />
+
+      <section className="grid min-w-0 gap-4 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
+          <BreakdownCard
+            title="សង្ខេបស្ថានភាពផ្លូវ"
+            subtitle="សមាមាត្រផ្លូវធ្វើដំណើរតាមស្ថានភាព"
+            rows={[
+              {
+                label: "ផ្លូវសកម្ម (Active)",
+                count: activeCount,
+                pct: Math.round((activeCount / Math.max(1, routes.length)) * 100),
+                barClass: "bg-emerald-500",
+              },
+              {
+                label: "តាមរដូវកាល (Seasonal)",
+                count: routes.filter((r) => r.status === "seasonal").length,
+                pct: Math.round((routes.filter((r) => r.status === "seasonal").length / Math.max(1, routes.length)) * 100),
+                barClass: "bg-amber-500",
+              },
+              {
+                label: "អសកម្ម (Inactive)",
+                count: routes.filter((r) => r.status === "inactive").length,
+                pct: Math.round((routes.filter((r) => r.status === "inactive").length / Math.max(1, routes.length)) * 100),
+                barClass: "bg-red-500",
+              },
+            ]}
+          />
+        </div>
+        <div className="min-w-0 lg:col-span-5">
+          <QuickLinksCard
+            title="បណ្តាញទីតាំង & ស្ថានីយ៍"
+            stats={[
+              {
+                label: "ចម្ងាយមធ្យម",
+                value: `${routes.length > 0 ? Math.round(routes.reduce((s, r) => s + r.distance_km, 0) / routes.length) : 0} km`,
+                icon: RouteIcon,
+                iconClass: "text-accent",
+              },
+              {
+                label: "រយៈពេលមធ្យម",
+                value: `${avgDuration} នាទី`,
+                icon: Clock,
+                iconClass: "text-blue-500",
+              },
+              {
+                label: "ទីតាំងក្នុងប្រព័ន្ធ",
+                value: `${locations.length} ខេត្ត-ក្រុង`,
+                icon: MapPin,
+                iconClass: "text-emerald-500",
+              },
+            ]}
+            links={[
+              { label: "ទីតាំង", href: "/locations", icon: MapPin },
+              { label: "ស្ថានីយ៍", href: "/stations", icon: Building2 },
+              { label: "កាលវិភាគដំណើរ", href: "/trips", icon: CalendarClock, primary: true },
+              { label: "ផ្ទាំងគ្រប់គ្រង", href: "/dashboard", icon: TrendingUp },
+            ]}
+          />
+        </div>
+      </section>
+
+      <DataCard
+        toolbar={
+          <>
+            <div className="relative min-w-56 flex-1 max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="ស្វែងរកផ្លូវ..."
+                className={ui.searchInput}
+              />
             </div>
-            <p className="mt-3 text-2xl font-bold">{c.value}</p>
-            <p className="mt-1 text-xs text-muted">{c.note}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Table */}
-      <section className="rounded-xl border border-line bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
-          <div className="relative min-w-56 flex-1 max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ស្វែងរកផ្លូវ..."
-              className="w-full rounded-lg border border-line py-2 pl-9 pr-3 text-sm focus:outline-2 focus:outline-accent"
-            />
-          </div>
-          <p className="text-xs text-muted">
-            សរុប <span className="font-semibold text-ink">{filtered.length}</span> ផ្លូវ
-          </p>
-        </div>
-
+            <p className="text-xs text-muted">
+              សរុប <span className="font-semibold text-ink">{filtered.length}</span> ផ្លូវ
+            </p>
+          </>
+        }
+      >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
-            <thead className="border-b border-line bg-surface text-xs text-muted">
+            <thead className="border-b border-line bg-surface/60">
               <tr>
-                <th className="px-4 py-3 font-semibold">លេខកូដ</th>
-                <th className="px-4 py-3 font-semibold">ទិសដៅ</th>
-                <th className="px-4 py-3 font-semibold">ចម្ងាយ</th>
-                <th className="px-4 py-3 font-semibold">រយៈពេលប៉ាន់ស្មាន</th>
-                <th className="px-4 py-3 font-semibold">ស្ថានភាព</th>
-                <th className="px-4 py-3 font-semibold">សកម្មភាព</th>
+                <th className={ui.th}>លេខកូដ</th>
+                <th className={ui.th}>ទិសដៅ</th>
+                <th className={ui.th}>ចម្ងាយ</th>
+                <th className={ui.th}>រយៈពេលប៉ាន់ស្មាន</th>
+                <th className={ui.th}>ស្ថានភាព</th>
+                <th className={ui.th}>សកម្មភាព</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-muted">
+                  <td colSpan={6} className="px-5 py-12 text-center text-xs text-muted">
                     <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin text-accent" /> កំពុងទាញយកទិន្នន័យ...
+                      <Loader2 className="h-4 w-4 animate-spin text-accent" />
+                      កំពុងទាញយកទិន្នន័យ...
                     </span>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-muted">
+                  <td colSpan={6} className="px-5 py-12 text-center text-xs text-muted">
                     មិនទាន់មានទិន្នន័យផ្លូវទេ
                   </td>
                 </tr>
               ) : (
                 filtered.map((r) => (
-                  <tr key={r.route_id} className="border-b border-line last:border-0 hover:bg-surface/50 transition-colors">
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-muted">RT-{r.route_id}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-accent shrink-0" />
-                        <span className="font-semibold">{formatRouteLabel(r, locMap)}</span>
+                  <tr key={r.route_id} className={ui.tr}>
+                    <td className={`${ui.td} font-mono text-xs font-semibold text-muted`}>
+                      RT-{r.route_id}
+                    </td>
+                    <td className={ui.td}>
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" />
+                        <span className="font-semibold text-ink">
+                          {formatRouteLabel(r, locMap)}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-medium">{r.distance_km} គីឡូម៉ែត្រ</td>
-                    <td className="px-4 py-3 text-muted">
-                      {Math.floor(r.estimated_duration_minutes / 60)} ម៉ោង {r.estimated_duration_minutes % 60} នាទី
+                    <td className={`${ui.td} font-medium text-ink tabular-nums`}>
+                      {r.distance_km} គីឡូម៉ែត្រ
                     </td>
-                    <td className="px-4 py-3">
-                      <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold", STATUS_CLASS[r.status] || "bg-slate-100 text-muted")}>
+                    <td className={`${ui.td} text-muted`}>
+                      {Math.floor(r.estimated_duration_minutes / 60)} ម៉ោង{" "}
+                      {r.estimated_duration_minutes % 60} នាទី
+                    </td>
+                    <td className={ui.td}>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+                          STATUS_CLASS[r.status] || "bg-slate-100 text-muted"
+                        )}
+                      >
                         <span className="h-1.5 w-1.5 rounded-full bg-current" />
                         {STATUS_LABEL[r.status] || r.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={ui.td}>
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => openStations(r)}
-                          className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-medium hover:bg-surface"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-ink transition hover:bg-surface"
                         >
                           <ListOrdered className="h-3.5 w-3.5" /> ស្ថានីយ៍
                         </button>
                         <button
                           type="button"
                           onClick={() => openEdit(r)}
-                          className="rounded-md p-1.5 text-muted hover:bg-surface hover:text-ink"
+                          className={ui.iconBtn}
                           title="កែប្រែ"
                         >
                           <Pencil className="h-4 w-4" />
@@ -375,7 +483,7 @@ export default function RoutesPage() {
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(r)}
-                          className="rounded-md border border-line px-2.5 py-1 text-xs font-medium hover:bg-surface transition-colors"
+                          className="rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-ink transition hover:bg-surface"
                         >
                           {r.status === "active" ? "ផ្អាក" : "បើក"}
                         </button>
@@ -387,178 +495,204 @@ export default function RoutesPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </DataCard>
 
       {/* Create / Edit Route Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-ink">{editingRoute ? "កែប្រែផ្លូវ" : "បន្ថែមផ្លូវថ្មី"}</h2>
-              <button type="button" onClick={() => setShowModal(false)} className="rounded-md p-1 hover:bg-surface">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            {formError && (
-              <div className="mb-3 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{formError}</span>
-              </div>
-            )}
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-muted">ទីតាំងចេញដំណើរ</label>
-                <select required value={originId} onChange={(e) => setOriginId(e.target.value)} className="w-full rounded-lg border border-line px-3 py-2 text-sm">
-                  <option value="">ជ្រើសរើសទីតាំង</option>
-                  {locations.map((loc) => (
-                    <option key={loc.location_id} value={loc.location_id}>
-                      {formatLocationName(loc)} ({loc.name})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-muted">ទីតាំងគោលដៅ</label>
-                <select required value={destinationId} onChange={(e) => setDestinationId(e.target.value)} className="w-full rounded-lg border border-line px-3 py-2 text-sm">
-                  <option value="">ជ្រើសរើសទីតាំង</option>
-                  {locations.map((loc) => (
-                    <option key={loc.location_id} value={loc.location_id}>
-                      {formatLocationName(loc)} ({loc.name})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-muted">ចម្ងាយ (km)</label>
-                  <input type="number" required min={1} value={distanceKm} onChange={(e) => setDistanceKm(e.target.value)} className="w-full rounded-lg border border-line px-3 py-2 text-sm" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-muted">រយៈពេល (នាទី)</label>
-                  <input type="number" required min={1} value={durationMins} onChange={(e) => setDurationMins(e.target.value)} className="w-full rounded-lg border border-line px-3 py-2 text-sm" />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowModal(false)} className="rounded-lg border border-line px-4 py-2 text-sm font-medium">បោះបង់</button>
-                <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-                  {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                  រក្សាទុក
-                </button>
-              </div>
-            </form>
+      <ModalShell
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={editingRoute ? "កែប្រែផ្លូវ" : "បន្ថែមផ្លូវថ្មី"}
+        error={formError}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className={ui.label}>ទីតាំងចេញដំណើរ</label>
+            <select
+              required
+              value={originId}
+              onChange={(e) => setOriginId(e.target.value)}
+              className={ui.input}
+            >
+              <option value="">ជ្រើសរើសទីតាំង</option>
+              {locations.map((loc) => (
+                <option key={loc.location_id} value={loc.location_id}>
+                  {formatLocationName(loc)} ({loc.name})
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-      )}
+          <div>
+            <label className={ui.label}>ទីតាំងគោលដៅ</label>
+            <select
+              required
+              value={destinationId}
+              onChange={(e) => setDestinationId(e.target.value)}
+              className={ui.input}
+            >
+              <option value="">ជ្រើសរើសទីតាំង</option>
+              {locations.map((loc) => (
+                <option key={loc.location_id} value={loc.location_id}>
+                  {formatLocationName(loc)} ({loc.name})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={ui.label}>ចម្ងាយ (km)</label>
+              <input
+                type="number"
+                required
+                min={1}
+                value={distanceKm}
+                onChange={(e) => setDistanceKm(e.target.value)}
+                className={ui.input}
+              />
+            </div>
+            <div>
+              <label className={ui.label}>រយៈពេល (នាទី)</label>
+              <input
+                type="number"
+                required
+                min={1}
+                value={durationMins}
+                onChange={(e) => setDurationMins(e.target.value)}
+                className={ui.input}
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className={ui.secondaryBtn}
+            >
+              បោះបង់
+            </button>
+            <button type="submit" disabled={submitting} className={ui.primaryBtn}>
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              រក្សាទុក
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* Route Stations Modal */}
-      {stationsRoute && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-ink">ស្ថានីយ៍តាមផ្លូវ · {formatRouteLabel(stationsRoute, locMap)}</h2>
-                <p className="text-xs text-muted">គ្រប់គ្រងស្ថានីយ៍ឈប់តាមផ្លូវ (/routes/{stationsRoute.route_id}/stations)</p>
-              </div>
-              <button type="button" onClick={() => setStationsRoute(null)} className="rounded-md p-1 hover:bg-surface">
-                <X className="h-5 w-5" />
-              </button>
+      <ModalShell
+        open={Boolean(stationsRoute)}
+        onClose={() => setStationsRoute(null)}
+        title={
+          stationsRoute
+            ? `ស្ថានីយ៍តាមផ្លូវ · ${formatRouteLabel(stationsRoute, locMap)}`
+            : ""
+        }
+        subtitle={
+          stationsRoute
+            ? `គ្រប់គ្រងស្ថានីយ៍ឈប់តាមផ្លូវ (/routes/${stationsRoute.route_id}/stations)`
+            : undefined
+        }
+        error={formError}
+        maxWidth="lg"
+      >
+        <div className="mb-4 max-h-56 divide-y divide-line overflow-y-auto rounded-xl border border-line">
+          {stationsLoading ? (
+            <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted">
+              <Loader2 className="h-4 w-4 animate-spin text-accent" />
+              កំពុងទាញយកស្ថានីយ៍...
             </div>
-            {formError && (
-              <div className="mb-3 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{formError}</span>
-              </div>
-            )}
-
-            <div className="mb-4 max-h-56 overflow-y-auto divide-y divide-line rounded-lg border border-line">
-              {stationsLoading ? (
-                <div className="flex items-center justify-center py-8 text-xs text-muted gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" /> កំពុងទាញយកស្ថានីយ៍...
-                </div>
-              ) : stations.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted">មិនទាន់មានស្ថានីយ៍តាមផ្លូវនេះទេ</p>
-              ) : (
-                stations.map((s) => (
-                  <div key={s.station_id} className="flex items-center justify-between px-3 py-2.5 text-sm">
-                    <div>
-                      <p className="font-semibold">
-                        #{s.stop_order ?? "—"} · {s.stop_name}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {formatLocationName(locMap[s.location_id])} · {s.address || "—"} · +{s.arrival_offset_minutes ?? 0} នាទី
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDetachStation(s)}
-                      className="rounded p-1 text-muted hover:bg-red-50 hover:text-red-600"
-                      title="ដកស្ថានីយ៍ចេញ"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <form onSubmit={handleAddStation} className="space-y-3 border-t border-line pt-4">
-              <p className="text-xs font-bold text-ink">បន្ថែមស្ថានីយ៍ថ្មីលើផ្លូវនេះ</p>
-              <select
-                required
-                value={stopLocationId}
-                onChange={(e) => setStopLocationId(e.target.value)}
-                className="w-full rounded-lg border border-line px-3 py-2 text-sm"
+          ) : stations.length === 0 ? (
+            <p className="py-6 text-center text-xs text-muted">
+              មិនទាន់មានស្ថានីយ៍តាមផ្លូវនេះទេ
+            </p>
+          ) : (
+            stations.map((s) => (
+              <div
+                key={s.station_id}
+                className="flex items-center justify-between px-3.5 py-2.5 text-sm"
               >
-                {locations.map((loc) => (
-                  <option key={loc.location_id} value={loc.location_id}>
-                    {formatLocationName(loc)} ({loc.name})
-                  </option>
-                ))}
-              </select>
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  required
-                  value={stopName}
-                  onChange={(e) => setStopName(e.target.value)}
-                  placeholder="ឈ្មោះស្ថានីយ៍"
-                  className="col-span-2 rounded-lg border border-line px-3 py-2 text-sm"
-                />
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  value={stopOrder}
-                  onChange={(e) => setStopOrder(e.target.value)}
-                  placeholder="លំដាប់"
-                  className="rounded-lg border border-line px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  value={stopAddress}
-                  onChange={(e) => setStopAddress(e.target.value)}
-                  placeholder="អាសយដ្ឋាន"
-                  className="col-span-2 rounded-lg border border-line px-3 py-2 text-sm"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  value={stopOffset}
-                  onChange={(e) => setStopOffset(e.target.value)}
-                  placeholder="នាទី (+)"
-                  className="rounded-lg border border-line px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="flex justify-end">
-                <button type="submit" disabled={submitting} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white disabled:opacity-60">
-                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  បន្ថែមស្ថានីយ៍
+                <div>
+                  <p className="font-semibold text-ink">
+                    #{s.stop_order ?? "—"} · {s.stop_name}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {formatLocationName(locMap[s.location_id])} ·{" "}
+                    {s.address || "—"} · +{s.arrival_offset_minutes ?? 0} នាទី
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDetachStation(s)}
+                  className={ui.dangerIconBtn}
+                  title="ដកស្ថានីយ៍ចេញ"
+                >
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-            </form>
-          </div>
+            ))
+          )}
         </div>
-      )}
+
+        <form
+          onSubmit={handleAddStation}
+          className="space-y-3 border-t border-line pt-4"
+        >
+          <p className="text-xs font-bold text-ink">
+            បន្ថែមស្ថានីយ៍ថ្មីលើផ្លូវនេះ
+          </p>
+          <select
+            required
+            value={stopLocationId}
+            onChange={(e) => setStopLocationId(e.target.value)}
+            className={ui.input}
+          >
+            {locations.map((loc) => (
+              <option key={loc.location_id} value={loc.location_id}>
+                {formatLocationName(loc)} ({loc.name})
+              </option>
+            ))}
+          </select>
+          <div className="grid grid-cols-3 gap-2">
+            <input
+              required
+              value={stopName}
+              onChange={(e) => setStopName(e.target.value)}
+              placeholder="ឈ្មោះស្ថានីយ៍"
+              className={`${ui.input} col-span-2`}
+            />
+            <input
+              type="number"
+              required
+              min={1}
+              value={stopOrder}
+              onChange={(e) => setStopOrder(e.target.value)}
+              placeholder="លំដាប់"
+              className={ui.input}
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <input
+              value={stopAddress}
+              onChange={(e) => setStopAddress(e.target.value)}
+              placeholder="អាសយដ្ឋាន"
+              className={`${ui.input} col-span-2`}
+            />
+            <input
+              type="number"
+              min={0}
+              value={stopOffset}
+              onChange={(e) => setStopOffset(e.target.value)}
+              placeholder="នាទី (+)"
+              className={ui.input}
+            />
+          </div>
+          <div className="flex justify-end">
+            <button type="submit" disabled={submitting} className={ui.primaryBtn}>
+              {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              បន្ថែមស្ថានីយ៍
+            </button>
+          </div>
+        </form>
+      </ModalShell>
     </div>
   );
 }

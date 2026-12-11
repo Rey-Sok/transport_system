@@ -1,3 +1,4 @@
+import DataCard from "@/components/ui/DataCard";
 import type { WeeklyPoint } from "@/types/dashboard";
 
 interface WeeklyChartProps {
@@ -9,59 +10,62 @@ export default function WeeklyChart({ data }: WeeklyChartProps) {
   const maxTickets = Math.max(10, ...data.map((d) => d.tickets));
 
   return (
-    <section className="rounded-xl border border-line bg-white p-5 shadow-sm transition-colors duration-200">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-bold text-base">ស្ថិតិនៃការកក់សំបុត្រ និងចំណូលប្រចាំសប្តាហ៍</h2>
-          <p className="mt-0.5 text-xs text-muted">
-            ${maxRevenue.toLocaleString("en-US")} / {maxTickets} សំបុត្រ
-          </p>
-        </div>
-        <ul className="flex gap-5 text-xs text-muted">
-          <li className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-ink transition-colors duration-200 dark:bg-sky-400" />
-            ចំណូល ($)
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-accent" />
+    <DataCard
+      title="ការកក់ និងចំណូល"
+      headerRight={
+        <div className="flex items-center gap-3 text-[11px] text-muted">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-ink dark:bg-sky-400" />
+            ចំណូល
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-accent" />
             សំបុត្រ
-          </li>
-        </ul>
-      </div>
-
+          </span>
+        </div>
+      }
+      bodyClassName="p-5"
+    >
       <div
         role="img"
         aria-label={`Weekly revenue and tickets: ${data
           .map((d) => `${d.day} $${d.revenue}, ${d.tickets} tickets`)
           .join("; ")}`}
-        className="mt-6 flex h-56 items-end justify-around gap-2 border-b border-line px-2"
+        className="flex h-44 items-end justify-around gap-3 border-b border-line px-2 pt-2"
       >
         {data.map((point) => (
-          <div key={point.day} className="flex h-full flex-1 items-end justify-center gap-2">
+          <div
+            key={point.day}
+            className="flex h-full flex-1 items-end justify-center gap-1.5"
+          >
             <div
-              className="w-6 max-w-[40%] rounded-t-md bg-ink transition-all hover:opacity-80 dark:bg-sky-400 sm:w-10"
-              style={{ height: `${Math.min(100, (point.revenue / maxRevenue) * 100)}%` }}
+              className="w-4 max-w-[42%] rounded-t-md bg-ink transition-all hover:opacity-80 dark:bg-sky-400 sm:w-6"
+              style={{
+                height: `${Math.max(4, Math.min(100, (point.revenue / maxRevenue) * 100))}%`,
+              }}
               title={`$${point.revenue.toLocaleString("en-US")}`}
             />
             <div
-              className="w-6 max-w-[40%] rounded-t-md bg-accent transition-all hover:opacity-80 sm:w-10"
-              style={{ height: `${Math.min(100, (point.tickets / maxTickets) * 100)}%` }}
+              className="w-4 max-w-[42%] rounded-t-md bg-accent transition-all hover:opacity-80 sm:w-6"
+              style={{
+                height: `${Math.max(4, Math.min(100, (point.tickets / maxTickets) * 100))}%`,
+              }}
               title={`${point.tickets} សំបុត្រ`}
             />
           </div>
         ))}
       </div>
-      <div className="flex justify-around gap-2 px-2 pt-2 text-xs text-muted" aria-hidden="true">
+
+      <div
+        className="mt-2 flex justify-around gap-3 px-2 text-[11px] text-muted"
+        aria-hidden="true"
+      >
         {data.map((point) => (
           <span key={point.day} className="flex-1 text-center font-medium">
             {point.day}
           </span>
         ))}
       </div>
-
-      <p className="mt-4 text-xs text-muted">
-        វិធីសាស្ត្រគណនាលើទិន្នន័យបន្ទាប់ 30 ថ្ងៃ →
-      </p>
-    </section>
+    </DataCard>
   );
 }

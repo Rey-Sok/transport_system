@@ -1,8 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BarChart2, DollarSign, Users, RefreshCw, AlertCircle, Loader2, Route as RouteIcon } from "lucide-react";
-import PageHero from "@/components/ui/PageHero";
+import {
+  BarChart2,
+  DollarSign,
+  Users,
+  RefreshCw,
+  Loader2,
+  Route as RouteIcon,
+  Ticket,
+} from "lucide-react";
+import PageTopBar from "@/components/ui/PageTopBar";
+import KpiGrid, { type KpiItem } from "@/components/ui/KpiGrid";
+import DataCard from "@/components/ui/DataCard";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import { ui } from "@/components/ui/uiClasses";
+import BookingTrendCard from "@/components/dashboard/BookingTrendCard";
+import WeeklyChart from "@/components/dashboard/WeeklyChart";
+import type { WeeklyPoint } from "@/types/dashboard";
 import { getBookings } from "@/services/bookings";
 import { getLocations } from "@/services/locations";
 import { getPassengers } from "@/services/passengers";
@@ -73,7 +88,10 @@ export default function ReportsPage() {
   const totalRevenue = useMemo(
     () =>
       bookings
-        .filter((b) => b.booking_status !== "cancelled" && b.booking_status !== "expired")
+        .filter(
+          (b) =>
+            b.booking_status !== "cancelled" && b.booking_status !== "expired"
+        )
         .reduce((s, b) => s + (b.total_amount || 0), 0),
     [bookings]
   );
@@ -101,13 +119,81 @@ export default function ReportsPage() {
     }));
   }, [routes, trips, bookings, locMap]);
 
+  const statusBreakdown = useMemo(() => {
+    const counts = {
+      confirmed: bookings.filter((b) => b.booking_status === "confirmed").length,
+      pending: bookings.filter((b) => b.booking_status === "pending").length,
+      completed: bookings.filter((b) => b.booking_status === "completed").length,
+      cancelled: bookings.filter((b) => b.booking_status === "cancelled").length,
+    };
+    const total = Math.max(1, bookings.length);
+    return [
+      { label: "បានបញ្ជាក់", count: counts.confirmed, pct: Math.round((counts.confirmed / total) * 100), color: "bg-emerald-500" },
+      { label: "កំពុងរង់ចាំ", count: counts.pending, pct: Math.round((counts.pending / total) * 100), color: "bg-amber-500" },
+      { label: "បានបញ្ចប់", count: counts.completed, pct: Math.round((counts.completed / total) * 100), color: "bg-blue-500" },
+      { label: "បានបោះបង់", count: counts.cancelled, pct: Math.round((counts.cancelled / total) * 100), color: "bg-red-500" },
+    ];
+  }, [bookings]);
+
   const maxRevenue = Math.max(1, ...routeBreakdown.map((r) => r.revenue));
 
+  const weeklyData: WeeklyPoint[] = useMemo(() => {
+    const KHMER_DAYS = ["អាទិត្យ", "ច័ន្ទ", "អង្គារ", "ពុធ", "ព្រហស្បតិ៍", "សុក្រ", "សៅរ៍"];
+    const byDay: Record<string, { revenue: number; tickets: number }> = {};
+    for (const b of bookings) {
+      const d = new Date(b.booking_date);
+      const day = Number.isNaN(d.getTime()) ? "ផ្សេងៗ" : KHMER_DAYS[d.getDay()];
+      if (!byDay[day]) byDay[day] = { revenue: 0, tickets: 0 };
+      byDay[day].tickets += 1;
+      if (b.booking_status !== "cancelled") byDay[day].revenue += b.total_amount || 0;
+    }
+    return KHMER_DAYS.slice(1, 6).map((day) => ({
+      day,
+      revenue: byDay[day]?.revenue ?? 0,
+      tickets: byDay[day]?.tickets ?? 0,
+    }));
+  }, [bookings]);
+
+  const kpiItems: KpiItem[] = [
+    {
+      id: "revenue",
+      label: "ចំណូលសរុប",
+      value: `$${totalRevenue.toLocaleString("en-US")}`,
+      note: "ពីការកក់សកម្ម",
+      icon: DollarSign,
+      tone: "accent",
+      featured: true,
+    },
+    {
+      id: "bookings",
+      label: "ការកក់សរុប",
+      value: bookingTotal.toLocaleString("en-US"),
+      note: "កំណត់ត្រាសរុប",
+      icon: Ticket,
+      tone: "blue",
+    },
+    {
+      id: "passengers",
+      label: "អ្នកដំណើរសរុប",
+      value: passengerTotal.toLocaleString("en-US"),
+      note: "គណនីចុះឈ្មោះ",
+      icon: Users,
+      tone: "violet",
+    },
+    {
+      id: "routes",
+      label: "ផ្លូវដឹកជញ្ជូន",
+      value: routes.length.toLocaleString("en-US"),
+      note: `${trips.length} ជើងដំណើរ`,
+      icon: RouteIcon,
+      tone: "emerald",
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
-      <PageHero
-        badge="ANALYTICS & REPORTS"
-        badgeIcon={BarChart2}
+    <div className={ui.page}>
+      <PageTopBar
+        icon={BarChart2}
         title="របាយការណ៍ និងការវិភាគចំណូល"
         description="តាមដានចំណូលសរុប ចំនួនការកក់ និងប្រសិទ្ធភាពតាមផ្លូវធ្វើដំណើរនីមួយៗ។"
         actions={
@@ -115,89 +201,114 @@ export default function ReportsPage() {
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-50"
+            className={ui.secondaryBtn}
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> ផ្ទុកឡើងវិញ
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            ផ្ទុកឡើងវិញ
           </button>
         }
-        metrics={[
-          { label: "ចំណូលសរុប", value: `$${totalRevenue.toLocaleString()}`, sublabel: "ពីការកក់សកម្ម", icon: DollarSign, tone: "emerald" },
-          { label: "ការកក់សរុប", value: bookingTotal.toLocaleString(), sublabel: `${routes.length} ផ្លូវ`, icon: BarChart2, tone: "blue" },
-        ]}
       />
 
-      {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      <ErrorBanner message={error} onRetry={loadData} />
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[
-          { label: "ចំណូលសរុប", value: `$${totalRevenue.toLocaleString()}`, note: "ពីការកក់សកម្ម", positive: true, icon: DollarSign, cls: "bg-emerald-50 text-emerald-600" },
-          { label: "ការកក់សរុប", value: bookingTotal.toLocaleString(), note: "កំណត់ត្រាសរុប", positive: true, icon: BarChart2, cls: "bg-blue-50 text-blue-600" },
-          { label: "អ្នកដំណើរសរុប", value: passengerTotal.toLocaleString(), note: "គណនីចុះឈ្មោះ", positive: true, icon: Users, cls: "bg-orange-50 text-accent" },
-          { label: "ផ្លូវដឹកជញ្ជូន", value: routes.length.toLocaleString(), note: `${trips.length} ជើងដំណើរ`, positive: true, icon: RouteIcon, cls: "bg-purple-50 text-purple-600" },
-        ].map((c) => (
-          <div key={c.label} className="rounded-xl border border-line bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-xs text-muted">{c.label}</p>
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${c.cls}`}>
-                <c.icon className="h-4 w-4" />
-              </span>
-            </div>
-            <p className="mt-3 text-2xl font-bold">{c.value}</p>
-            <p className={`mt-1 text-xs font-medium ${c.positive ? "text-emerald-600" : "text-muted"}`}>{c.note}</p>
-          </div>
-        ))}
-      </div>
+      <KpiGrid items={kpiItems} loading={loading && bookings.length === 0} />
 
       {loading ? (
-        <div className="flex items-center justify-center rounded-xl border border-line bg-white py-20 text-sm text-muted gap-2">
-          <Loader2 className="h-5 w-5 animate-spin text-accent" /> កំពុងទាញយករបាយការណ៍...
-        </div>
+        <DataCard bodyClassName="flex items-center justify-center gap-2 py-20 text-xs text-muted">
+          <Loader2 className="h-5 w-5 animate-spin text-accent" />
+          កំពុងទាញយករបាយការណ៍...
+        </DataCard>
       ) : (
-        <section className="rounded-xl border border-line bg-white shadow-sm">
-          <div className="border-b border-line p-4">
-            <h2 className="font-bold">ចំណូលតាមផ្លូវធ្វើដំណើរ</h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-line bg-surface text-xs text-muted">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">ផ្លូវ</th>
-                  <th className="px-4 py-3 font-semibold">ចំនួនកក់</th>
-                  <th className="px-4 py-3 font-semibold">ចំណូល</th>
-                  <th className="px-4 py-3 font-semibold">សមាមាត្រ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {routeBreakdown.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-10 text-center text-muted">
-                      មិនទាន់មានទិន្នន័យទេ
-                    </td>
-                  </tr>
-                ) : (
-                  routeBreakdown.map((r) => (
-                    <tr key={r.route} className="border-b border-line last:border-0 hover:bg-surface/50">
-                      <td className="px-4 py-3 font-semibold">{r.route}</td>
-                      <td className="px-4 py-3">{r.bookings.toLocaleString()}</td>
-                      <td className="px-4 py-3 font-bold text-accent">${r.revenue.toLocaleString()}</td>
-                      <td className="px-4 py-3">
-                        <div className="h-2 w-32 overflow-hidden rounded-full bg-line">
-                          <div className="h-full rounded-full bg-ink" style={{ width: `${(r.revenue / maxRevenue) * 100}%` }} />
-                        </div>
-                      </td>
+        <>
+          <section className="grid min-w-0 gap-4 lg:grid-cols-12">
+            <div className="min-w-0 lg:col-span-7">
+              <BookingTrendCard data={weeklyData} />
+            </div>
+            <div className="min-w-0 lg:col-span-5">
+              <WeeklyChart data={weeklyData} />
+            </div>
+          </section>
+
+          <div className="grid gap-4 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-8">
+            <DataCard
+              title="ចំណូលតាមផ្លូវធ្វើដំណើរ"
+              subtitle="ប្រៀបធៀបការកក់ និងចំណូលតាមផ្លូវនីមួយៗ"
+            >
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-line bg-surface/60">
+                    <tr>
+                      <th className={ui.th}>ផ្លូវ</th>
+                      <th className={ui.th}>ចំនួនកក់</th>
+                      <th className={ui.th}>ចំណូល</th>
+                      <th className={ui.th}>សមាមាត្រ</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  </thead>
+                  <tbody>
+                    {routeBreakdown.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-5 py-12 text-center text-xs text-muted">
+                          មិនទាន់មានទិន្នន័យទេ
+                        </td>
+                      </tr>
+                    ) : (
+                      routeBreakdown.map((r) => (
+                        <tr key={r.route} className={ui.tr}>
+                          <td className={`${ui.td} font-semibold text-ink`}>
+                            {r.route}
+                          </td>
+                          <td className={`${ui.td} tabular-nums text-ink`}>
+                            {r.bookings.toLocaleString("en-US")}
+                          </td>
+                          <td className={`${ui.td} font-bold text-accent tabular-nums`}>
+                            ${r.revenue.toLocaleString("en-US")}
+                          </td>
+                          <td className={ui.td}>
+                            <div className="h-2 w-32 overflow-hidden rounded-full bg-surface">
+                              <div
+                                className="h-full rounded-full bg-accent transition-all"
+                                style={{
+                                  width: `${(r.revenue / maxRevenue) * 100}%`,
+                                }}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </DataCard>
           </div>
-        </section>
+
+          <div className="min-w-0 lg:col-span-4">
+            <DataCard
+              title="ស្ថានភាពការកក់"
+              subtitle="សមាមាត្រតាមប្រភេទស្ថានភាព"
+              bodyClassName="space-y-4 p-5"
+            >
+              {statusBreakdown.map((s) => (
+                <div key={s.label}>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-ink">{s.label}</span>
+                    <span className="text-muted tabular-nums">
+                      {s.count} ({s.pct}%)
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface">
+                    <div
+                      className={`h-full rounded-full ${s.color}`}
+                      style={{ width: `${s.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </DataCard>
+          </div>
+        </div>
+        </>
       )}
     </div>
   );

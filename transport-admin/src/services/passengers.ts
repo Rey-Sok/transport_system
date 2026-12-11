@@ -22,6 +22,7 @@ export async function createPassenger(payload: {
   phone_number: string;
   password: string;
   gender: "MALE" | "FEMALE" | "OTHER";
+  birthday?: string;
   nationality?: string;
 }): Promise<ApiPassenger> {
   const res = await api.post<ApiResponse<ApiPassenger>>(ENDPOINTS.passenger, payload);
@@ -36,6 +37,7 @@ export async function updatePassenger(
     email?: string;
     phone_number?: string;
     gender?: string;
+    birthday?: string;
     nationality?: string;
     password?: string;
   }
