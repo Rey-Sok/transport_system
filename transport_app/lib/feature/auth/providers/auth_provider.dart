@@ -1,8 +1,8 @@
 
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
 import '../api/api_auth.dart';
 import '../models/data_structure.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/storage/token.dart';
 import '../../../core/widgets/app_alert.dart';
 import '../../../core/widgets/app_loading.dart';
@@ -63,23 +63,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   String _getErrorMessage(Object error) {
-    if (error is DioException) {
-      final responseData = error.response?.data;
-      if (responseData is Map<String, dynamic>) {
-        final message = responseData['message'];
-        if (message is String && message.isNotEmpty) {
-          return message;
-        }
-      }
-
-      if (error.message != null && error.message!.isNotEmpty) {
-        return error.message!;
-      }
-
-      return 'Unable to connect. Please try again.';
-    }
-
-    return error.toString().replaceFirst('Exception: ', '');
+    return ApiClient.extractErrorMessage(error);
   }
 
   // 2. Register Passenger

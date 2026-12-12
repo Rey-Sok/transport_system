@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:cam_ride/feature/ticket/providers/ticket_provider.dart';
 
 import '../../home/screens/home_page.dart';
 import 'ticket_detail.dart';
@@ -12,68 +13,26 @@ class TicketPage extends StatefulWidget {
 }
 
 class _TicketPageState extends State<TicketPage> {
+  final TicketProvider _ticketProvider = TicketProvider();
   int _currentIndex = 1; // 1 គឺផ្ទាំង សំបុត្រ (Trips)
 
-  // ទិន្នន័យគំរូប្រវត្តិសំបុត្រតាមរូបភាព[cite: 14]
-  final List<Map<String, String>> tickets = [
-    {
-      'route': 'សៀមរាប ➔ ភ្នំពេញ',
-      'bus': 'Hyundai Universe Sleeper',
-      'date': 'Oct 12, 2026',
-      'time': '08:30 AM',
-      'departure_time': '08:30 AM',
-      'arrival_time': '02:15 PM',
-      'duration': '5h 45m',
-      'seats': 'A1 - 4',
-      'price': '\$24.00',
-      'total': '\$24.90',
-      'ticket_number': '202634578893',
-      'phone': '0718880012',
-      'status': 'paid',
-      'departure_station': 'សៀមរាប (Siem Reap)',
-      'departure_address': 'ស្ថានីយ៍កែវចិត្តា ចាស់ ក្រុងសៀមរាប',
-      'arrival_station': 'ភ្នំពេញ (Phnom Penh)',
-      'arrival_address': 'វិថីព្រះស៊ីសុវត្ថិ ផ្សាររាត្រី',
-    },
-    {
-      'route': 'ភ្នំពេញ ➔ មណ្ឌលគិរី',
-      'bus': 'Hyundai Universe Sleeper',
-      'date': 'Oct 12, 2026',
-      'time': '08:30 AM',
-      'departure_time': '08:30 AM',
-      'arrival_time': '12:45 PM',
-      'duration': '4h 15m',
-      'seats': 'A1 - L02',
-      'price': '\$18.50',
-      'total': '\$24.90',
-      'ticket_number': '202634578894',
-      'phone': '0718880013',
-      'status': 'paid',
-      'departure_station': 'ភ្នំពេញ (Phnom Penh)',
-      'departure_address': 'វិថីព្រះស៊ីសុវត្ថិ ផ្សាររាត្រី',
-      'arrival_station': 'មណ្ឌលគិរី',
-      'arrival_address': 'ស្ថានីយ៍ក្រុងសែនមនោគមី',
-    },
-    {
-      'route': 'ភ្នំពេញ ➔ សៀមរាប',
-      'bus': 'Hyundai Universe Sks Sleeper',
-      'date': 'Oct 12, 2026',
-      'time': '08:30 AM',
-      'departure_time': '08:30 AM',
-      'arrival_time': '02:15 PM',
-      'duration': '5h 45m',
-      'seats': 'A1 - U2',
-      'price': '\$12.80',
-      'total': '\$19.90',
-      'ticket_number': '202634578895',
-      'phone': '0718880014',
-      'status': 'paid',
-      'departure_station': 'ភ្នំពេញ (Phnom Penh)',
-      'departure_address': 'វិថីព្រះស៊ីសុវត្ថិ ផ្សាររាត្រី',
-      'arrival_station': 'សៀមរាប (Siem Reap)',
-      'arrival_address': 'ស្ថានីយ៍កែវចិត្តា ចាស់ ក្រុងសៀមរាប',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _ticketProvider.addListener(_onChanged);
+    _ticketProvider.loadMyTickets();
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _ticketProvider.removeListener(_onChanged);
+    _ticketProvider.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +54,7 @@ class _TicketPageState extends State<TicketPage> {
               ),
             ),
 
-            // បញ្ជីសំបុត្រ[cite: 14]
+            // បញ្ជីសំបុត្រ
             Expanded(
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -103,10 +62,31 @@ class _TicketPageState extends State<TicketPage> {
                   vertical: 12,
                 ),
                 decoration: const BoxDecoration(color: Color(0xFF0F172A)),
-                child: ListView.builder(
-                  itemCount: tickets.length,
-                  itemBuilder: (context, index) {
-                    final ticket = tickets[index];
+                child: _ticketProvider.isLoading
+                    ? const Center(
+                        child: CircularProgressIndicator(color: Colors.white),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: _ticketProvider.loadMyTickets,
+                        child: _ticketProvider.tickets.isEmpty
+                            ? ListView(
+                                children: [
+                                  const SizedBox(height: 80),
+                                  Center(
+                                    child: Text(
+                                      _ticketProvider.errorMessage ??
+                                          'មិនទាន់មានសំបុត្រទេ',
+                                      style: const TextStyle(
+                                          color: Colors.white70),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : ListView.builder(
+                                itemCount: _ticketProvider.tickets.length,
+                                itemBuilder: (context, index) {
+                                  final ticket =
+                                      _ticketProvider.tickets[index].toDetailMap();
                     return Container(
                       margin: const EdgeInsets.only(bottom: 14),
                       padding: const EdgeInsets.all(14),
@@ -253,6 +233,7 @@ class _TicketPageState extends State<TicketPage> {
                   },
                 ),
               ),
+            ),
             ),
           ],
         ),

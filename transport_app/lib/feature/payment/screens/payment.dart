@@ -1,19 +1,93 @@
 import 'package:flutter/material.dart';
+import 'package:cam_ride/feature/booking/models/booking_model.dart';
+import 'package:cam_ride/feature/payment/models/payment_model.dart';
+import 'package:cam_ride/feature/payment/providers/payment_provider.dart';
 import 'package:cam_ride/feature/ticket/screens/ticket.dart';
 
 class PaymentPage extends StatefulWidget {
-  const PaymentPage({super.key});
+  final BookingModel? booking;
+
+  const PaymentPage({super.key, this.booking});
 
   @override
   State<PaymentPage> createState() => _PaymentPageState();
 }
 
 class _PaymentPageState extends State<PaymentPage> {
-  // ជ្រើសរើសវិធីសាស្ត្រទូទាត់ ('ABA' ឬ 'ACLEDA')[cite: 12]
+  final PaymentProvider _paymentProvider = PaymentProvider();
   String selectedPaymentMethod = 'ABA';
-
-  // បញ្ជាក់ថាតើបានទូទាត់ជោគជ័យហើយឬยัง ដើម្បីប្តូរ UI ទៅទំព័រជោគជ័យ[cite: 13]
   bool isPaymentSuccessful = false;
+  PaymentModel? _completedPayment;
+
+  @override
+  void initState() {
+    super.initState();
+    _paymentProvider.addListener(_onChanged);
+    _loadMethods();
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadMethods() async {
+    await _paymentProvider.loadPaymentMethods();
+    if (mounted) {
+      final filtered = _paymentProvider.methods
+          .where((m) => !m.code.toUpperCase().contains('ACLEDA'))
+          .toList();
+      if (filtered.isNotEmpty) {
+        setState(() {
+          selectedPaymentMethod = filtered.first.code;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _paymentProvider.removeListener(_onChanged);
+    _paymentProvider.dispose();
+    super.dispose();
+  }
+
+  String _formatKhr(double usd) {
+    final khr = (usd * 4100).round();
+    final str = khr.toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (m) => '${m[1]},',
+        );
+    return '$str ៛';
+  }
+
+  String _formatTime(DateTime dt) {
+    final local = dt.toLocal();
+    final hour12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final ampm = local.hour >= 12 ? 'PM' : 'AM';
+    return '${hour12.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')} $ampm';
+  }
+
+  String _formatDuration(DateTime dep, DateTime arr) {
+    final mins = arr.difference(dep).inMinutes;
+    final h = mins ~/ 60;
+    final m = mins % 60;
+    return '${h}h ${m.toString().padLeft(2, '0')}m';
+  }
+
+  Future<void> _onPayPressed() async {
+    final booking = widget.booking;
+    if (booking == null) return;
+
+    final payment = await _paymentProvider.processPayment(
+      bookingId: booking.bookingId,
+      paymentMethodCode: selectedPaymentMethod,
+    );
+    if (!mounted || payment == null) return;
+    setState(() {
+      _completedPayment = payment;
+      isPaymentSuccessful = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,30 +162,47 @@ class _PaymentPageState extends State<PaymentPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // ជម្រើសទី ១: ABA KHQR[cite: 12]
-                _buildPaymentOptionCard(
-                  id: 'ABA',
-                  title: 'ABA KHQR',
-                  subtitle: 'បង់ប្រាក់តាមកម្មវិធីធនាគារជាតិ KHQR',
-                  logoColor: const Color(0xFFE53935),
-                  logoText: 'KHQR',
-                ),
-                const SizedBox(height: 12),
-
-                // ជម្រើសទី ២: ACLEDA[cite: 12]
-                _buildPaymentOptionCard(
-                  id: 'ACLEDA',
-                  title: 'ACLEDA',
-                  subtitle: 'បង់ប្រាក់ដើម្បីទូទាត់តាមរយៈ អេស៊ីលីដា',
-                  logoColor: const Color(0xFF1E3A8A),
-                  logoText: 'ACE',
-                ),
+                if (_paymentProvider.methods
+                    .where((m) => !m.code.toUpperCase().contains('ACLEDA'))
+                    .isNotEmpty)
+                  ..._paymentProvider.methods
+                      .where((m) => !m.code.toUpperCase().contains('ACLEDA'))
+                      .map((method) {
+                    final isAba = method.code.toUpperCase().contains('ABA');
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _buildPaymentOptionCard(
+                        id: method.code,
+                        title: method.name,
+                        subtitle: isAba
+                            ? 'បង់ប្រាក់តាមកម្មវិធីធនាគារជាតិ KHQR'
+                            : 'បង់ប្រាក់តាមរយៈ ${method.name}',
+                        logoColor: isAba
+                            ? const Color(0xFFE53935)
+                            : const Color(0xFF1E3A8A),
+                        logoText: isAba
+                            ? 'KHQR'
+                            : method.code
+                                .substring(0, method.code.length.clamp(0, 4))
+                                .toUpperCase(),
+                      ),
+                    );
+                  })
+                else ...[
+                  _buildPaymentOptionCard(
+                    id: 'ABA',
+                    title: 'ABA KHQR',
+                    subtitle: 'បង់ប្រាក់តាមកម្មវិធីធនាគារជាតិ KHQR',
+                    logoColor: const Color(0xFFE53935),
+                    logoText: 'KHQR',
+                  ),
+                ],
               ],
             ),
           ),
         ),
 
-        // ផ្នែកបាត៖ បង្ហាញតម្លៃសរុប និងប៊ូតុងបង់ប្រាក់[cite: 12]
+        // ផ្នែកបាត៖ បង្ហាញតម្លៃសរុប និងប៊ូតុងបង់ប្រាក់
         Container(
           padding: const EdgeInsets.all(20),
           decoration: const BoxDecoration(
@@ -130,9 +221,14 @@ class _PaymentPageState extends State<PaymentPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'វិក្កយបត្រ ៖ ភ្នំពេញ → សៀមរាប',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  Expanded(
+                    child: Text(
+                      widget.booking != null
+                          ? 'វិក្កយបត្រ ${widget.booking!.bookingCode} ៖ ${widget.booking!.originDisplay} → ${widget.booking!.destinationDisplay}'
+                          : 'វិក្កយបត្រ',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
                   ),
                 ],
               ),
@@ -151,19 +247,19 @@ class _PaymentPageState extends State<PaymentPage> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
-                    children: const [
+                    children: [
                       Text(
-                        '\$12.50',
-                        style: TextStyle(
+                        '\$${(widget.booking?.totalAmount ?? 0).toStringAsFixed(2)}',
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFFEA580C),
                         ),
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       Text(
-                        '= 56,450 ៛',
-                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                        '= ${_formatKhr(widget.booking?.totalAmount ?? 0)}',
+                        style: const TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                     ],
                   ),
@@ -181,12 +277,7 @@ class _PaymentPageState extends State<PaymentPage> {
                     ),
                     elevation: 0,
                   ),
-                  onPressed: () {
-                    setState(() {
-                      isPaymentSuccessful =
-                          true; // ប្តូរទៅអេក្រង់ជោគជ័យ[cite: 13]
-                    });
-                  },
+                  onPressed: widget.booking == null ? null : _onPayPressed,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: const [
@@ -360,19 +451,21 @@ class _PaymentPageState extends State<PaymentPage> {
                               const SizedBox(width: 10),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                children: const [
+                                children: [
                                   Text(
-                                    'LARRYTA EXPRESS',
-                                    style: TextStyle(
+                                    widget.booking?.vehicleType ?? 'CamRide Express',
+                                    style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13,
                                       color: Color(0xFF0F172A),
                                     ),
                                   ),
-                                  SizedBox(height: 2),
+                                  const SizedBox(height: 2),
                                   Text(
-                                    'LX-9842019482',
-                                    style: TextStyle(
+                                    _completedPayment?.transactionRef ??
+                                        widget.booking?.bookingCode ??
+                                        '',
+                                    style: const TextStyle(
                                       fontSize: 11,
                                       color: Colors.grey,
                                     ),
@@ -410,17 +503,19 @@ class _PaymentPageState extends State<PaymentPage> {
                         children: [
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
+                            children: [
                               Text(
-                                '09:00 AM',
-                                style: TextStyle(
+                                widget.booking != null
+                                    ? _formatTime(widget.booking!.departureDatetime)
+                                    : '',
+                                style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
                                 ),
                               ),
                               Text(
-                                'ភ្នំពេញ',
-                                style: TextStyle(
+                                widget.booking?.originDisplay ?? '',
+                                style: const TextStyle(
                                   fontSize: 11,
                                   color: Colors.grey,
                                 ),
@@ -428,15 +523,20 @@ class _PaymentPageState extends State<PaymentPage> {
                             ],
                           ),
                           Column(
-                            children: const [
+                            children: [
                               Text(
-                                '5h 45m',
-                                style: TextStyle(
+                                widget.booking != null
+                                    ? _formatDuration(
+                                        widget.booking!.departureDatetime,
+                                        widget.booking!.arrivalDatetime,
+                                      )
+                                    : '',
+                                style: const TextStyle(
                                   fontSize: 10,
                                   color: Colors.grey,
                                 ),
                               ),
-                              Icon(
+                              const Icon(
                                 Icons.arrow_forward,
                                 size: 14,
                                 color: Colors.grey,
@@ -445,17 +545,19 @@ class _PaymentPageState extends State<PaymentPage> {
                           ),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
-                            children: const [
+                            children: [
                               Text(
-                                '02:45 PM',
-                                style: TextStyle(
+                                widget.booking != null
+                                    ? _formatTime(widget.booking!.arrivalDatetime)
+                                    : '',
+                                style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
                                 ),
                               ),
                               Text(
-                                'សៀមរាប',
-                                style: TextStyle(
+                                widget.booking?.destinationDisplay ?? '',
+                                style: const TextStyle(
                                   fontSize: 11,
                                   color: Colors.grey,
                                 ),
@@ -475,9 +577,12 @@ class _PaymentPageState extends State<PaymentPage> {
                             'លេខកៅអី (Seat)',
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
-                          const Text(
-                            'កៅអី 05 (VIP Bed)',
-                            style: TextStyle(
+                          Text(
+                            widget.booking?.seats
+                                    .map((s) => s.seatNumber)
+                                    .join(', ') ??
+                                '',
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF0F172A),
@@ -493,9 +598,9 @@ class _PaymentPageState extends State<PaymentPage> {
                             'ប្រភេទរថយន្ត (Coach)',
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
-                          const Text(
-                            'VIP Sleeper Bus 2024',
-                            style: TextStyle(
+                          Text(
+                            '${widget.booking?.vehicleType ?? ''} (${widget.booking?.vehicleClass ?? ''})',
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF0F172A),
@@ -512,7 +617,8 @@ class _PaymentPageState extends State<PaymentPage> {
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
                           Text(
-                            'KHQR ($selectedPaymentMethod)',
+                            _completedPayment?.paymentMethodName ??
+                                selectedPaymentMethod,
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -529,9 +635,9 @@ class _PaymentPageState extends State<PaymentPage> {
                             'ទឹកប្រាក់សរុប (Total)',
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
-                          const Text(
-                            '\$12.50 = 51,250 ៛',
-                            style: TextStyle(
+                          Text(
+                            '\$${(widget.booking?.totalAmount ?? 0).toStringAsFixed(2)} = ${_formatKhr(widget.booking?.totalAmount ?? 0)}',
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFFEA580C),

@@ -29,9 +29,9 @@ class TicketDetailPage extends StatelessWidget {
         : const Color(0xFFFFFBEB);
     final ticketNumber = ticket['ticket_number'] ?? '';
     final phone = ticket['phone'] ?? '';
-    final qrData =
+    final qrData = ticket['qr_code'] ??
         'TICKET:$ticketNumber|ROUTE:${ticket['route'] ?? ''}|'
-        'DATE:${ticket['date'] ?? ''}|SEATS:${ticket['seats'] ?? ''}';
+            'DATE:${ticket['date'] ?? ''}|SEATS:${ticket['seats'] ?? ''}';
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A), // ពណ៌ខៀវងងឹតខាងលើ[cite: 15]

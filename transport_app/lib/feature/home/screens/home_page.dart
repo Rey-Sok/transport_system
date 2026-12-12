@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:cam_ride/core/constants/app_colors.dart';
+import 'package:cam_ride/feature/select_car/models/trip_model.dart';
+import 'package:cam_ride/feature/select_car/providers/trip_provider.dart';
 import 'package:cam_ride/feature/select_car/screens/select_car.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -13,8 +15,97 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final TripProvider _tripProvider = TripProvider();
   DateTime _departDate = DateTime.now();
   DateTime? _returnDate;
+  LocationModel? _selectedOrigin;
+  LocationModel? _selectedDestination;
+
+  @override
+  void initState() {
+    super.initState();
+    _tripProvider.addListener(_onTripsChanged);
+    _tripProvider.loadLocations();
+  }
+
+  void _onTripsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _tripProvider.removeListener(_onTripsChanged);
+    _tripProvider.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickLocation({required bool isOrigin}) async {
+    final locations = _tripProvider.locations;
+    if (locations.isEmpty) {
+      await _tripProvider.loadLocations();
+    }
+    if (!mounted) return;
+    final list = _tripProvider.locations;
+    final picked = await showModalBottomSheet<LocationModel>(
+      context: context,
+      backgroundColor: AppColors.surfaceColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  isOrigin ? 'ជ្រើសរើសទិសដៅចេញដំណើរ' : 'ជ្រើសរើសទិសដៅទៅ',
+                  style: AppTextStyles.heading3,
+                ),
+              ),
+              const Divider(height: 1),
+              if (list.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('មិនមានទិន្នន័យទីតាំងទេ'),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (_, index) {
+                      final loc = list[index];
+                      return ListTile(
+                        leading: Icon(
+                          isOrigin ? Icons.location_on : Icons.flag_outlined,
+                          color: AppColors.primaryColor,
+                        ),
+                        title: Text(loc.displayName),
+                        subtitle: loc.nameKm != null ? Text(loc.name) : null,
+                        onTap: () => Navigator.pop(ctx, loc),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (picked != null && mounted) {
+      setState(() {
+        if (isOrigin) {
+          _selectedOrigin = picked;
+        } else {
+          _selectedDestination = picked;
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +311,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           // From
           InkWell(
-            onTap: () {},
+            onTap: () => _pickLocation(isOrigin: true),
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: AppSizes.md),
               child: Row(
@@ -231,7 +322,16 @@ class _HomePageState extends State<HomePage> {
                     color: AppColors.textSecondary,
                   ),
                   SizedBox(width: AppSizes.md),
-                  Expanded(child: Text('ទិសដៅពី', style: AppTextStyles.body)),
+                  Expanded(
+                    child: Text(
+                      _selectedOrigin?.displayName ?? 'ទិសដៅពី',
+                      style: AppTextStyles.body.copyWith(
+                        fontWeight: _selectedOrigin != null
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ),
                   Icon(Icons.chevron_right, color: AppColors.textSecondary),
                 ],
               ),
@@ -241,7 +341,7 @@ class _HomePageState extends State<HomePage> {
 
           // To
           InkWell(
-            onTap: () {},
+            onTap: () => _pickLocation(isOrigin: false),
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: AppSizes.md),
               child: Row(
@@ -252,7 +352,16 @@ class _HomePageState extends State<HomePage> {
                     color: AppColors.textSecondary,
                   ),
                   SizedBox(width: AppSizes.md),
-                  Expanded(child: Text('ទិសដៅទៅ', style: AppTextStyles.body)),
+                  Expanded(
+                    child: Text(
+                      _selectedDestination?.displayName ?? 'ទិសដៅទៅ',
+                      style: AppTextStyles.body.copyWith(
+                        fontWeight: _selectedDestination != null
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ),
                   Icon(Icons.chevron_right, color: AppColors.textSecondary),
                 ],
               ),
@@ -386,7 +495,13 @@ class _HomePageState extends State<HomePage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const TripListPage(),
+                    builder: (context) => TripListPage(
+                      originId: _selectedOrigin?.locationId,
+                      destinationId: _selectedDestination?.locationId,
+                      originLabel: _selectedOrigin?.displayName,
+                      destinationLabel: _selectedDestination?.displayName,
+                      departDate: _departDate,
+                    ),
                   ),
                 );
               },

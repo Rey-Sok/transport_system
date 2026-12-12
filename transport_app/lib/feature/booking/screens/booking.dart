@@ -1,41 +1,119 @@
 import 'package:flutter/material.dart';
+import 'package:cam_ride/core/storage/token.dart';
+import 'package:cam_ride/core/widgets/app_alert.dart';
+import 'package:cam_ride/feature/booking/models/booking_model.dart';
+import 'package:cam_ride/feature/booking/providers/booking_provider.dart';
 import 'package:cam_ride/feature/payment/screens/payment.dart';
+import 'package:cam_ride/feature/select_car/models/trip_model.dart';
+import 'package:cam_ride/feature/select_car/providers/trip_provider.dart';
 
 class SelectCarPage extends StatefulWidget {
-  const SelectCarPage({super.key});
+  final TripSummaryModel? trip;
+
+  const SelectCarPage({super.key, this.trip});
 
   @override
   State<SelectCarPage> createState() => _SelectCarPageState();
 }
 
 class _SelectCarPageState extends State<SelectCarPage> {
-  // រក្សាទុកលេខកៅអីដែលបានជ្រើសរើស (ឧទាហរណ៍៖ លេខ 10 ដូចក្នុងរូបភាព)
-  int? selectedSeat = 10;
+  final TripProvider _tripProvider = TripProvider();
+  final BookingProvider _bookingProvider = BookingProvider();
+  final Set<int> _selectedTripSeatIds = {};
 
-  // បញ្ជីកៅអីដែលមិនទំនេរ (ពណ៌ក្រហម) តាមរូបភាព[cite: 7, 8]
-  final Map<int, String> bookedSeats = {
-    3: '3(M)',
-    5: '5(M)',
-    6: '6(M)',
-    7: '7(F)',
-    8: '8(M)',
-    12: '12(M)',
-  };
+  @override
+  void initState() {
+    super.initState();
+    _tripProvider.addListener(_onChanged);
+    if (widget.trip != null) {
+      _tripProvider.loadTripDetail(widget.trip!.tripId);
+    }
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _tripProvider.removeListener(_onChanged);
+    _tripProvider.dispose();
+    _bookingProvider.dispose();
+    super.dispose();
+  }
+
+  String _formatDate(DateTime dt) {
+    final d = dt.toLocal();
+    return '${d.day.toString().padLeft(2, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.year}';
+  }
+
+  String _formatTime(DateTime dt) {
+    final local = dt.toLocal();
+    final hour12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final ampm = local.hour >= 12 ? 'PM' : 'AM';
+    return '${hour12.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')} $ampm';
+  }
+
+  Future<void> _onContinuePressed() async {
+    if (_selectedTripSeatIds.isEmpty) {
+      AppAlert.warning('សូមជ្រើសរើសកៅអី');
+      return;
+    }
+
+    final token = await TokenStorage.getAccessToken();
+    if (!mounted) return;
+    if (token == null || token.isEmpty) {
+      AppAlert.warning('សូមចូលប្រើប្រាស់ជាមុនសិន');
+      Navigator.pushNamed(context, '/login');
+      return;
+    }
+
+    final trip = _tripProvider.selectedTripDetail?.trip ?? widget.trip;
+    if (trip == null) return;
+
+    final stops = _tripProvider.selectedTripDetail?.stops ?? [];
+    final boardingStopId = stops.isNotEmpty ? stops.first.stopId : null;
+    final dropoffStopId = stops.length > 1 ? stops.last.stopId : null;
+
+    final booking = await _bookingProvider.createBooking(
+      CreateBookingRequest(
+        tripId: trip.tripId,
+        tripSeatIds: _selectedTripSeatIds.toList(),
+        boardingStopId: boardingStopId,
+        dropoffStopId: dropoffStopId,
+      ),
+    );
+
+    if (!mounted || booking == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PaymentPage(booking: booking),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final detail = _tripProvider.selectedTripDetail;
+    final trip = detail?.trip ?? widget.trip;
+    final seats = detail?.seats ?? [];
+
+    final routeTitle = trip != null
+        ? '${trip.originDisplay} → ${trip.destinationDisplay}'
+        : 'ជ្រើសរើសកៅអី';
+    final dateTitle =
+        trip != null ? _formatDate(trip.departureDatetime) : '';
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: Column(
         children: [
-          // ១. ផ្នែក Header ពណ៌ខៀវងងឹតខាងលើ[cite: 7, 8]
           Container(
             padding: const EdgeInsets.only(
-              top: 50,
-              left: 16,
-              right: 16,
-              bottom: 20,
-            ),
+                top: 50, left: 16, right: 16, bottom: 20),
             color: const Color(0xFF0F172A),
             child: Row(
               children: [
@@ -48,268 +126,74 @@ class _SelectCarPageState extends State<SelectCarPage> {
                   onPressed: () => Navigator.maybePop(context),
                 ),
                 const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'ភ្នំពេញ → សៀមរាប',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        routeTitle,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      '06-08-2026',
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
-                  ],
+                      if (dateTitle.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          dateTitle,
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 13),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ២. កាតព័ត៌មានរថយន្ត (Hyundai Universe VIP)[cite: 7, 8]
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.grey.shade200),
-                    ),
-                    child: Row(
+            child: _tripProvider.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Stack(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.network(
-                                'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=400&auto=format&fit=crop&q=60',
-                                width: 68,
-                                height: 68,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                            Positioned(
-                              bottom: 4,
-                              right: 4,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.75),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Row(
-                                  children: const [
-                                    Icon(
-                                      Icons.star,
-                                      color: Colors.amber,
-                                      size: 10,
-                                    ),
-                                    SizedBox(width: 2),
-                                    Text(
-                                      '4.8',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Hyundai Universe VIP',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                  color: Color(0xFF0F172A),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                children: const [
-                                  Icon(
-                                    Icons.access_time,
-                                    size: 13,
-                                    color: Colors.grey,
-                                  ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    '11:00 PM • 6h 00m',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.black87,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                children: [
-                                  _buildAmenityBadge(
-                                    Icons.wifi,
-                                    'Wi-Fi ឥតគិតថ្លៃ',
-                                    Colors.grey.shade100,
-                                    Colors.grey.shade700,
-                                  ),
-                                  _buildAmenityBadge(
-                                    Icons.usb,
-                                    'សាកថ្ម USB',
-                                    Colors.grey.shade100,
-                                    Colors.grey.shade700,
-                                  ),
-                                  _buildAmenityBadge(
-                                    Icons.wc,
-                                    'បន្ទប់ទឹក',
-                                    const Color(0xFFFFF7ED),
-                                    const Color(0xFFEA580C),
-                                  ),
-                                ],
-                              ),
-                            ],
+                        if (trip != null) _buildTripSummaryCard(trip),
+                        const SizedBox(height: 24),
+                        const Text(
+                          'ជ្រើសរើសកៅអី',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F172A),
                           ),
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: const [
-                            Text(
-                              '\$12.00',
-                              style: TextStyle(
-                                color: Color(0xFFEA580C),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              '49,200 ៛',
-                              style: TextStyle(
-                                color: Colors.grey,
-                                fontSize: 11,
-                              ),
-                            ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _buildLegendItem(
+                                'ទំនេរ', Colors.white, Colors.grey.shade300),
+                            _buildLegendItem(
+                                'មិនទំនេរ',
+                                const Color(0xFFEF2323),
+                                const Color(0xFFDC2626)),
+                            _buildLegendItem(
+                                'បានជ្រើស',
+                                const Color(0xFF1E2978),
+                                const Color(0xFF1E2978)),
                           ],
                         ),
+                        const SizedBox(height: 24),
+                        _buildSeatMap(seats),
                       ],
                     ),
                   ),
-
-                  const SizedBox(height: 20),
-
-                  // ៣. ចំណងជើង និង ការពន្យល់ពណ៌កៅអី (Legend)[cite: 7, 8]
-                  const Text(
-                    'ជ្រើសរើសកៅអី',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildLegendItem(Colors.white, 'ទំនេរ', hasBorder: true),
-                      _buildLegendItem(const Color(0xFF1E2978), 'បានជ្រើសរើស'),
-                      _buildLegendItem(const Color(0xFFEF2323), 'មិនទំនេរ'),
-                    ],
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  // ៤. ប្លង់កៅអីក្នុងរថយន្ត (Seat Layout Grid)[cite: 7, 8]
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Column(
-                      children: [
-                        // ជួរទី ១៖ ចង្កូតឡាន + កៅអី ១ និង ២[cite: 7, 8]
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const SizedBox(
-                              width: 56,
-                              height: 56,
-                              child: Center(
-                                child: Icon(
-                                  Icons.donut_small_outlined,
-                                  size: 36,
-                                  color: Color(0xFF1E293B),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 56),
-                            _buildSeatWidget(1),
-                            _buildSeatWidget(2),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        // ជួរទី ២៖ កៅអី 3, 4, 5[cite: 7, 8]
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _buildSeatWidget(3),
-                            _buildSeatWidget(4),
-                            _buildSeatWidget(5),
-                            const SizedBox(width: 56),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        // ជួរទី ៣៖ កៅអី 6, 7, 8[cite: 7, 8]
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _buildSeatWidget(6),
-                            _buildSeatWidget(7),
-                            const SizedBox(width: 56),
-                            _buildSeatWidget(8),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        // ជួរទី ៤៖ កៅអី 9, 10, 11, 12[cite: 7, 8]
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _buildSeatWidget(9),
-                            _buildSeatWidget(10),
-                            _buildSeatWidget(11),
-                            _buildSeatWidget(12),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
-
-          // ៥. ប៊ូតុង "បន្ត" នៅខាងក្រោម (បង្ហាញនៅពេលមានការជ្រើសរើសកៅអី)[cite: 8]
-          if (selectedSeat != null)
+          if (_selectedTripSeatIds.isNotEmpty && trip != null)
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               decoration: const BoxDecoration(
@@ -322,40 +206,53 @@ class _SelectCarPageState extends State<SelectCarPage> {
                   ),
                 ],
               ),
-              child: SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEA580C),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  onPressed: () {
-                    if (selectedSeat == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('សូមជ្រើសរើសកៅអី')),
-                      );
-                      return;
-                    }
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const PaymentPage(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${_selectedTripSeatIds.length} កៅអី',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF475569),
+                        ),
                       ),
-                    );
-                  },
-                  child: const Text(
-                    'បន្ត',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      Text(
+                        '\$${(trip.finalPrice * _selectedTripSeatIds.length).toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFFEA580C),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFEA580C),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      onPressed: _onContinuePressed,
+                      child: const Text(
+                        'បន្ត',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
         ],
@@ -363,66 +260,235 @@ class _SelectCarPageState extends State<SelectCarPage> {
     );
   }
 
-  Widget _buildAmenityBadge(IconData icon, String text, Color bg, Color fg) {
+  Widget _buildTripSummaryCard(TripSummaryModel trip) {
+    final depParts = _formatTime(trip.departureDatetime).split(' ');
+    final arrParts = _formatTime(trip.arrivalDatetime).split(' ');
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 11, color: fg),
-          const SizedBox(width: 3),
-          Text(text, style: TextStyle(fontSize: 10, color: fg)),
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: trip.image != null && trip.image!.isNotEmpty
+                    ? Image.network(
+                        trip.image!,
+                        width: 75,
+                        height: 75,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _busPlaceholder(),
+                      )
+                    : _busPlaceholder(),
+              ),
+              Positioned(
+                top: 6,
+                left: 6,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    trip.vehicleClass.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1D4ED8),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  trip.vehicleType,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Text(
+                      depParts[0],
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    Text(
+                      ' ${depParts.length > 1 ? depParts[1] : ''}',
+                      style: const TextStyle(fontSize: 10, color: Colors.grey),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Icon(Icons.arrow_forward,
+                          size: 12, color: Colors.grey),
+                    ),
+                    Text(
+                      arrParts[0],
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    Text(
+                      ' ${arrParts.length > 1 ? arrParts[1] : ''}',
+                      style: const TextStyle(fontSize: 10, color: Colors.grey),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '\$${trip.finalPrice.toStringAsFixed(2)} / កៅអី',
+                  style: const TextStyle(
+                    color: Color(0xFFEA580C),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildLegendItem(Color color, String label, {bool hasBorder = false}) {
+  Widget _busPlaceholder() {
+    return Container(
+      width: 75,
+      height: 75,
+      color: const Color(0xFFE2E8F0),
+      child: const Icon(Icons.directions_bus, color: Color(0xFF64748B)),
+    );
+  }
+
+  Widget _buildSeatMap(List<TripSeatModel> seats) {
+    if (seats.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: const Center(
+          child: Text('មិនមានទិន្នន័យកៅអីសម្រាប់ជើងនេះទេ'),
+        ),
+      );
+    }
+
+    final rowsMap = <int, List<TripSeatModel>>{};
+    for (final seat in seats) {
+      rowsMap.putIfAbsent(seat.seatRow, () => []).add(seat);
+    }
+    final sortedRows = rowsMap.keys.toList()..sort();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: Icon(
+                Icons.donut_small_outlined,
+                size: 36,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+          ),
+          ...sortedRows.map((rowIndex) {
+            final rowSeats = rowsMap[rowIndex]!
+              ..sort((a, b) => a.seatColumn.compareTo(b.seatColumn));
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: rowSeats.map(_buildSeatWidget).toList(),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegendItem(String label, Color bgColor, Color borderColor) {
     return Row(
       children: [
         Container(
-          width: 26,
-          height: 26,
+          width: 18,
+          height: 18,
           decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(6),
-            border: hasBorder ? Border.all(color: Colors.grey.shade300) : null,
+            color: bgColor,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: borderColor, width: 1.5),
           ),
         ),
         const SizedBox(width: 8),
         Text(
           label,
-          style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+          style: const TextStyle(
+            fontSize: 12,
+            color: Color(0xFF475569),
+            fontWeight: FontWeight.w500,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildSeatWidget(int seatId) {
-    final bool isBooked = bookedSeats.containsKey(seatId);
-    final bool isSelected = selectedSeat == seatId;
-    final String label = isBooked ? bookedSeats[seatId]! : seatId.toString();
+  Widget _buildSeatWidget(TripSeatModel seat) {
+    final bool isUnavailable = !seat.isAvailable;
+    final bool isSelected = _selectedTripSeatIds.contains(seat.tripSeatId);
 
     Color seatColor = Colors.white;
     Color borderColor = Colors.grey.shade300;
-    if (isBooked) {
-      seatColor = const Color(0xFFEF2323); // ពណ៌ក្រហម (មិនទំនេរ)[cite: 7, 8]
+    if (isUnavailable) {
+      seatColor = const Color(0xFFEF2323);
       borderColor = const Color(0xFFDC2626);
     } else if (isSelected) {
-      seatColor = const Color(0xFF1E2978); // ពណ៌ខៀវចាស់ (បានជ្រើសរើស)[cite: 8]
+      seatColor = const Color(0xFF1E2978);
       borderColor = const Color(0xFF1E2978);
     }
 
     return GestureDetector(
-      onTap: isBooked
+      onTap: isUnavailable
           ? null
           : () {
               setState(() {
-                selectedSeat = (selectedSeat == seatId) ? null : seatId;
+                if (isSelected) {
+                  _selectedTripSeatIds.remove(seat.tripSeatId);
+                } else {
+                  _selectedTripSeatIds.add(seat.tripSeatId);
+                }
               });
             },
       child: SizedBox(
@@ -487,7 +553,7 @@ class _SelectCarPageState extends State<SelectCarPage> {
             ),
             const SizedBox(height: 6),
             Text(
-              label,
+              seat.seatNumber,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
