@@ -56,6 +56,8 @@ class _TripListPageState extends State<TripListPage> {
       originId: widget.originId,
       destinationId: widget.destinationId,
       date: dateParam,
+      originLabel: widget.originLabel,
+      destinationLabel: widget.destinationLabel,
     );
   }
 

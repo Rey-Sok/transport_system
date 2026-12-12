@@ -29,19 +29,43 @@ class TripProvider extends ChangeNotifier {
     int? originId,
     int? destinationId,
     String? date,
-    String? vehicleClass,
+    int passengers = 1,
+    String? originLabel,
+    String? destinationLabel,
   }) async {
     try {
       isLoading = true;
       errorMessage = null;
       notifyListeners();
 
-      trips = await _tripApi.searchTrips(
+      if (locations.isEmpty) {
+        try {
+          locations = await _tripApi.getLocations();
+        } catch (_) {}
+      }
+
+      final rawTrips = await _tripApi.searchTrips(
         originId: originId,
         destinationId: destinationId,
         date: date,
-        vehicleClass: vehicleClass,
+        passengers: passengers,
       );
+
+      final locMap = {for (final l in locations) l.locationId: l};
+      trips = rawTrips.map((t) {
+        final orig = t.originId != null ? locMap[t.originId] : null;
+        final dest = t.destinationId != null ? locMap[t.destinationId] : null;
+        return t.copyWith(
+          originName: t.originName.isNotEmpty
+              ? t.originName
+              : (orig?.name ?? originLabel ?? ''),
+          originNameKm: t.originNameKm ?? orig?.nameKm,
+          destinationName: t.destinationName.isNotEmpty
+              ? t.destinationName
+              : (dest?.name ?? destinationLabel ?? ''),
+          destinationNameKm: t.destinationNameKm ?? dest?.nameKm,
+        );
+      }).toList();
     } catch (e) {
       errorMessage = ApiClient.extractErrorMessage(e);
       AppAlert.error(errorMessage ?? 'Unable to load trips.');
@@ -51,13 +75,19 @@ class TripProvider extends ChangeNotifier {
     }
   }
 
-  Future<TripDetailModel?> loadTripDetail(int tripId) async {
+  Future<TripDetailModel?> loadTripDetail(
+    int tripId, {
+    TripSummaryModel? fallbackSummary,
+  }) async {
     try {
       isLoading = true;
       errorMessage = null;
       notifyListeners();
 
-      selectedTripDetail = await _tripApi.getTripDetail(tripId);
+      selectedTripDetail = await _tripApi.getTripDetail(
+        tripId,
+        fallbackSummary: fallbackSummary,
+      );
       return selectedTripDetail;
     } catch (e) {
       errorMessage = ApiClient.extractErrorMessage(e);

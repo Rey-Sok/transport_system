@@ -10,7 +10,8 @@ class PaymentProvider extends ChangeNotifier {
   final PaymentApi _paymentApi = PaymentApi();
 
   List<PaymentMethodModel> methods = [];
-  PaymentModel? lastPayment;
+  PaymentQrModel? currentQr;
+  PaymentResultModel? lastPayment;
   bool isLoadingMethods = false;
   String? errorMessage;
 
@@ -29,25 +30,39 @@ class PaymentProvider extends ChangeNotifier {
     }
   }
 
-  Future<PaymentModel?> processPayment({
-    required int bookingId,
-    required String paymentMethodCode,
-  }) async {
+  Future<PaymentQrModel?> generateQr(int bookingId) async {
     try {
       errorMessage = null;
       AppLoading.show();
-      lastPayment = await _paymentApi.processPayment(
-        CreatePaymentRequest(
-          bookingId: bookingId,
-          paymentMethodCode: paymentMethodCode,
-        ),
-      );
-      AppAlert.success('Payment completed!');
+      currentQr = await _paymentApi.generateQr(bookingId);
+      notifyListeners();
+      return currentQr;
+    } catch (e) {
+      errorMessage = ApiClient.extractErrorMessage(e);
+      AppAlert.error(errorMessage ?? 'Unable to generate KHQR.');
+      notifyListeners();
+      return null;
+    } finally {
+      AppLoading.hide();
+    }
+  }
+
+  Future<PaymentResultModel?> verifyPayment(String transactionRef) async {
+    try {
+      errorMessage = null;
+      AppLoading.show();
+      lastPayment = await _paymentApi.verifyPayment(transactionRef);
+      if (lastPayment!.paymentStatus.toLowerCase() == 'completed' ||
+          lastPayment!.paymentStatus.toLowerCase() == 'paid') {
+        AppAlert.success('Payment verified!');
+      } else {
+        AppAlert.warning('Payment status: ${lastPayment!.paymentStatus}');
+      }
       notifyListeners();
       return lastPayment;
     } catch (e) {
       errorMessage = ApiClient.extractErrorMessage(e);
-      AppAlert.error(errorMessage ?? 'Payment failed. Please try again.');
+      AppAlert.error(errorMessage ?? 'Payment verification failed.');
       notifyListeners();
       return null;
     } finally {

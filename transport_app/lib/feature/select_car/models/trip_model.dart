@@ -2,20 +2,23 @@ class LocationModel {
   final int locationId;
   final String name;
   final String? nameKm;
+  final String? address;
 
   LocationModel({
     required this.locationId,
     required this.name,
     this.nameKm,
+    this.address,
   });
 
   String get displayName => (nameKm != null && nameKm!.isNotEmpty) ? nameKm! : name;
 
   factory LocationModel.fromJson(Map<String, dynamic> json) {
     return LocationModel(
-      locationId: (json['locationId'] as num).toInt(),
+      locationId: ((json['location_id'] ?? json['locationId']) as num).toInt(),
       name: json['name'] as String? ?? '',
-      nameKm: json['nameKm'] as String?,
+      nameKm: (json['name_km'] ?? json['nameKm']) as String?,
+      address: json['address'] as String?,
     );
   }
 }
@@ -37,10 +40,10 @@ class RouteStopModel {
 
   factory RouteStopModel.fromJson(Map<String, dynamic> json) {
     return RouteStopModel(
-      stopId: (json['stopId'] as num).toInt(),
-      stopName: json['stopName'] as String? ?? '',
-      stopOrder: (json['stopOrder'] as num?)?.toInt() ?? 0,
-      arrivalOffsetMinutes: (json['arrivalOffsetMinutes'] as num?)?.toInt() ?? 0,
+      stopId: ((json['station_id'] ?? json['stopId'] ?? json['stop_id']) as num?)?.toInt() ?? 0,
+      stopName: (json['stop_name'] ?? json['stopName']) as String? ?? '',
+      stopOrder: ((json['stop_order'] ?? json['stopOrder']) as num?)?.toInt() ?? 0,
+      arrivalOffsetMinutes: ((json['arrival_offset_minutes'] ?? json['arrivalOffsetMinutes']) as num?)?.toInt() ?? 0,
       address: json['address'] as String?,
     );
   }
@@ -49,6 +52,8 @@ class RouteStopModel {
 class TripSummaryModel {
   final int tripId;
   final int routeId;
+  final int? originId;
+  final int? destinationId;
   final String originName;
   final String? originNameKm;
   final String destinationName;
@@ -71,6 +76,8 @@ class TripSummaryModel {
   TripSummaryModel({
     required this.tripId,
     required this.routeId,
+    this.originId,
+    this.destinationId,
     required this.originName,
     this.originNameKm,
     required this.destinationName,
@@ -118,29 +125,74 @@ class TripSummaryModel {
     return '$str ៛';
   }
 
-  factory TripSummaryModel.fromJson(Map<String, dynamic> json) {
+  TripSummaryModel copyWith({
+    String? originName,
+    String? originNameKm,
+    String? destinationName,
+    String? destinationNameKm,
+    String? vehicleType,
+    String? licensePlate,
+    List<String>? facilities,
+    String? image,
+    int? totalSeats,
+  }) {
     return TripSummaryModel(
-      tripId: (json['tripId'] as num).toInt(),
-      routeId: (json['routeId'] as num).toInt(),
-      originName: json['originName'] as String? ?? '',
-      originNameKm: json['originNameKm'] as String?,
-      destinationName: json['destinationName'] as String? ?? '',
-      destinationNameKm: json['destinationNameKm'] as String?,
-      vehicleType: json['vehicleType'] as String? ?? '',
-      vehicleClass: json['vehicleClass'] as String? ?? 'normal',
-      licensePlate: json['licensePlate'] as String? ?? '',
+      tripId: tripId,
+      routeId: routeId,
+      originId: originId,
+      destinationId: destinationId,
+      originName: originName ?? this.originName,
+      originNameKm: originNameKm ?? this.originNameKm,
+      destinationName: destinationName ?? this.destinationName,
+      destinationNameKm: destinationNameKm ?? this.destinationNameKm,
+      vehicleType: vehicleType ?? this.vehicleType,
+      vehicleClass: vehicleClass,
+      licensePlate: licensePlate ?? this.licensePlate,
+      facilities: facilities ?? this.facilities,
+      image: image ?? this.image,
+      departureDatetime: departureDatetime,
+      arrivalDatetime: arrivalDatetime,
+      durationMinutes: durationMinutes,
+      ticketPrice: ticketPrice,
+      discountPercent: discountPercent,
+      finalPrice: finalPrice,
+      availableSeats: availableSeats,
+      totalSeats: totalSeats ?? this.totalSeats,
+      status: status,
+    );
+  }
+
+  factory TripSummaryModel.fromJson(Map<String, dynamic> json) {
+    final dep = DateTime.parse((json['departure_datetime'] ?? json['departureDatetime']) as String);
+    final arr = DateTime.parse((json['arrival_datetime'] ?? json['arrivalDatetime']) as String);
+    final mins = (json['durationMinutes'] as num?)?.toInt() ?? arr.difference(dep).inMinutes;
+    final vClass = (json['vehicle_class'] ?? json['vehicleClass']) as String? ?? 'normal';
+
+    return TripSummaryModel(
+      tripId: ((json['trip_id'] ?? json['tripId']) as num).toInt(),
+      routeId: ((json['route_id'] ?? json['routeId']) as num?)?.toInt() ?? 0,
+      originId: (json['origin_id'] as num?)?.toInt(),
+      destinationId: (json['destination_id'] as num?)?.toInt(),
+      originName: (json['originName'] ?? json['origin_name']) as String? ?? '',
+      originNameKm: (json['originNameKm'] ?? json['origin_name_km']) as String?,
+      destinationName: (json['destinationName'] ?? json['destination_name']) as String? ?? '',
+      destinationNameKm: (json['destinationNameKm'] ?? json['destination_name_km']) as String?,
+      vehicleType: (json['vehicleType'] ?? json['vehicle_type']) as String? ??
+          (vClass.toUpperCase() == 'VIP' ? 'VIP Bus' : 'Standard Bus'),
+      vehicleClass: vClass,
+      licensePlate: (json['licensePlate'] ?? json['license_plate']) as String? ?? '',
       facilities: (json['facilities'] as List<dynamic>? ?? [])
           .map((e) => e.toString())
           .toList(),
       image: json['image'] as String?,
-      departureDatetime: DateTime.parse(json['departureDatetime'] as String),
-      arrivalDatetime: DateTime.parse(json['arrivalDatetime'] as String),
-      durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 0,
-      ticketPrice: (json['ticketPrice'] as num?)?.toDouble() ?? 0.0,
-      discountPercent: (json['discountPercent'] as num?)?.toDouble() ?? 0.0,
-      finalPrice: (json['finalPrice'] as num?)?.toDouble() ?? 0.0,
-      availableSeats: (json['availableSeats'] as num?)?.toInt() ?? 0,
-      totalSeats: (json['totalSeats'] as num?)?.toInt() ?? 0,
+      departureDatetime: dep,
+      arrivalDatetime: arr,
+      durationMinutes: mins < 0 ? 0 : mins,
+      ticketPrice: ((json['ticket_price'] ?? json['ticketPrice'] ?? json['final_price'] ?? json['finalPrice']) as num?)?.toDouble() ?? 0.0,
+      discountPercent: ((json['discount_percent'] ?? json['discountPercent']) as num?)?.toDouble() ?? 0.0,
+      finalPrice: ((json['final_price'] ?? json['finalPrice']) as num?)?.toDouble() ?? 0.0,
+      availableSeats: ((json['available_seats'] ?? json['availableSeats']) as num?)?.toInt() ?? 0,
+      totalSeats: ((json['totalSeats'] ?? json['seat_capacity'] ?? json['available_seats']) as num?)?.toInt() ?? 0,
       status: json['status'] as String? ?? 'scheduled',
     );
   }
@@ -167,11 +219,11 @@ class TripSeatModel {
 
   factory TripSeatModel.fromJson(Map<String, dynamic> json) {
     return TripSeatModel(
-      tripSeatId: (json['tripSeatId'] as num).toInt(),
-      seatId: (json['seatId'] as num).toInt(),
-      seatNumber: json['seatNumber'] as String? ?? '',
-      seatRow: (json['seatRow'] as num?)?.toInt() ?? 0,
-      seatColumn: (json['seatColumn'] as num?)?.toInt() ?? 0,
+      tripSeatId: ((json['trip_seat_id'] ?? json['tripSeatId']) as num).toInt(),
+      seatId: ((json['seat_id'] ?? json['seatId']) as num).toInt(),
+      seatNumber: (json['seat_number'] ?? json['seatNumber']) as String? ?? '',
+      seatRow: ((json['seat_row'] ?? json['seatRow']) as num?)?.toInt() ?? 0,
+      seatColumn: ((json['seat_column'] ?? json['seatColumn']) as num?)?.toInt() ?? 0,
       status: json['status'] as String? ?? 'available',
     );
   }
@@ -187,16 +239,4 @@ class TripDetailModel {
     required this.seats,
     required this.stops,
   });
-
-  factory TripDetailModel.fromJson(Map<String, dynamic> json) {
-    return TripDetailModel(
-      trip: TripSummaryModel.fromJson(json['trip'] as Map<String, dynamic>),
-      seats: (json['seats'] as List<dynamic>? ?? [])
-          .map((e) => TripSeatModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      stops: (json['stops'] as List<dynamic>? ?? [])
-          .map((e) => RouteStopModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
-    );
-  }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:cam_ride/feature/booking/models/booking_model.dart';
 import 'package:cam_ride/feature/payment/models/payment_model.dart';
 import 'package:cam_ride/feature/payment/providers/payment_provider.dart';
@@ -17,7 +18,7 @@ class _PaymentPageState extends State<PaymentPage> {
   final PaymentProvider _paymentProvider = PaymentProvider();
   String selectedPaymentMethod = 'ABA';
   bool isPaymentSuccessful = false;
-  PaymentModel? _completedPayment;
+  PaymentResultModel? _completedPayment;
 
   @override
   void initState() {
@@ -78,13 +79,85 @@ class _PaymentPageState extends State<PaymentPage> {
     final booking = widget.booking;
     if (booking == null) return;
 
-    final payment = await _paymentProvider.processPayment(
-      bookingId: booking.bookingId,
-      paymentMethodCode: selectedPaymentMethod,
+    final qrResult = await _paymentProvider.generateQr(booking.bookingId);
+    if (!mounted || qrResult == null) return;
+
+    final verified = await showDialog<PaymentResultModel>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            'ស្កេន ABA KHQR ដើម្បីទូទាត់',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (qrResult.qrString != null && qrResult.qrString!.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: QrImageView(
+                    data: qrResult.qrString!,
+                    version: QrVersions.auto,
+                    size: 200,
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Text(
+                '\$${booking.totalAmount.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFEA580C),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Ref: ${qrResult.payment.transactionRef}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('បោះបង់'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFEA580C),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () async {
+                final result = await _paymentProvider
+                    .verifyPayment(qrResult.payment.transactionRef);
+                if (!ctx.mounted) return;
+                if (result != null &&
+                    (result.paymentStatus.toLowerCase() == 'completed' ||
+                        result.paymentStatus.toLowerCase() == 'paid')) {
+                  Navigator.pop(ctx, result);
+                }
+              },
+              child: const Text('ផ្ទៀងផ្ទាត់ការទូទាត់'),
+            ),
+          ],
+        );
+      },
     );
-    if (!mounted || payment == null) return;
+
+    if (!mounted || verified == null) return;
     setState(() {
-      _completedPayment = payment;
+      _completedPayment = verified;
       isPaymentSuccessful = true;
     });
   }
@@ -505,8 +578,8 @@ class _PaymentPageState extends State<PaymentPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                widget.booking != null
-                                    ? _formatTime(widget.booking!.departureDatetime)
+                                widget.booking?.departureDatetime != null
+                                    ? _formatTime(widget.booking!.departureDatetime!)
                                     : '',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -525,10 +598,11 @@ class _PaymentPageState extends State<PaymentPage> {
                           Column(
                             children: [
                               Text(
-                                widget.booking != null
+                                widget.booking?.departureDatetime != null &&
+                                        widget.booking?.arrivalDatetime != null
                                     ? _formatDuration(
-                                        widget.booking!.departureDatetime,
-                                        widget.booking!.arrivalDatetime,
+                                        widget.booking!.departureDatetime!,
+                                        widget.booking!.arrivalDatetime!,
                                       )
                                     : '',
                                 style: const TextStyle(
@@ -547,8 +621,8 @@ class _PaymentPageState extends State<PaymentPage> {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                widget.booking != null
-                                    ? _formatTime(widget.booking!.arrivalDatetime)
+                                widget.booking?.arrivalDatetime != null
+                                    ? _formatTime(widget.booking!.arrivalDatetime!)
                                     : '',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -617,8 +691,7 @@ class _PaymentPageState extends State<PaymentPage> {
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
                           Text(
-                            _completedPayment?.paymentMethodName ??
-                                selectedPaymentMethod,
+                            selectedPaymentMethod,
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,

@@ -19,14 +19,17 @@ class SelectCarPage extends StatefulWidget {
 class _SelectCarPageState extends State<SelectCarPage> {
   final TripProvider _tripProvider = TripProvider();
   final BookingProvider _bookingProvider = BookingProvider();
-  final Set<int> _selectedTripSeatIds = {};
+  final Set<int> _selectedSeatIds = {};
 
   @override
   void initState() {
     super.initState();
     _tripProvider.addListener(_onChanged);
     if (widget.trip != null) {
-      _tripProvider.loadTripDetail(widget.trip!.tripId);
+      _tripProvider.loadTripDetail(
+        widget.trip!.tripId,
+        fallbackSummary: widget.trip,
+      );
     }
   }
 
@@ -57,7 +60,7 @@ class _SelectCarPageState extends State<SelectCarPage> {
   }
 
   Future<void> _onContinuePressed() async {
-    if (_selectedTripSeatIds.isEmpty) {
+    if (_selectedSeatIds.isEmpty) {
       AppAlert.warning('សូមជ្រើសរើសកៅអី');
       return;
     }
@@ -77,20 +80,31 @@ class _SelectCarPageState extends State<SelectCarPage> {
     final boardingStopId = stops.isNotEmpty ? stops.first.stopId : null;
     final dropoffStopId = stops.length > 1 ? stops.last.stopId : null;
 
-    final booking = await _bookingProvider.createBooking(
+    final created = await _bookingProvider.createBooking(
       CreateBookingRequest(
         tripId: trip.tripId,
-        tripSeatIds: _selectedTripSeatIds.toList(),
+        seatIds: _selectedSeatIds.toList(),
         boardingStopId: boardingStopId,
         dropoffStopId: dropoffStopId,
       ),
     );
 
-    if (!mounted || booking == null) return;
+    if (!mounted || created == null) return;
+    final enrichedBooking = created.copyWithTripInfo(
+      originName: trip.originName,
+      originNameKm: trip.originNameKm,
+      destinationName: trip.destinationName,
+      destinationNameKm: trip.destinationNameKm,
+      vehicleType: trip.vehicleType,
+      vehicleClass: trip.vehicleClass,
+      departureDatetime: trip.departureDatetime,
+      arrivalDatetime: trip.arrivalDatetime,
+    );
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => PaymentPage(booking: booking),
+        builder: (context) => PaymentPage(booking: enrichedBooking),
       ),
     );
   }
@@ -193,7 +207,7 @@ class _SelectCarPageState extends State<SelectCarPage> {
                     ),
                   ),
           ),
-          if (_selectedTripSeatIds.isNotEmpty && trip != null)
+          if (_selectedSeatIds.isNotEmpty && trip != null)
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               decoration: const BoxDecoration(
@@ -213,14 +227,14 @@ class _SelectCarPageState extends State<SelectCarPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${_selectedTripSeatIds.length} កៅអី',
+                        '${_selectedSeatIds.length} កៅអី',
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF475569),
                         ),
                       ),
                       Text(
-                        '\$${(trip.finalPrice * _selectedTripSeatIds.length).toStringAsFixed(2)}',
+                        '\$${(trip.finalPrice * _selectedSeatIds.length).toStringAsFixed(2)}',
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -467,7 +481,7 @@ class _SelectCarPageState extends State<SelectCarPage> {
 
   Widget _buildSeatWidget(TripSeatModel seat) {
     final bool isUnavailable = !seat.isAvailable;
-    final bool isSelected = _selectedTripSeatIds.contains(seat.tripSeatId);
+    final bool isSelected = _selectedSeatIds.contains(seat.seatId);
 
     Color seatColor = Colors.white;
     Color borderColor = Colors.grey.shade300;
@@ -485,9 +499,9 @@ class _SelectCarPageState extends State<SelectCarPage> {
           : () {
               setState(() {
                 if (isSelected) {
-                  _selectedTripSeatIds.remove(seat.tripSeatId);
+                  _selectedSeatIds.remove(seat.seatId);
                 } else {
-                  _selectedTripSeatIds.add(seat.tripSeatId);
+                  _selectedSeatIds.add(seat.seatId);
                 }
               });
             },
