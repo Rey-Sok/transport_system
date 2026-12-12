@@ -1,4 +1,3 @@
-
 class AppPadding {
 // Base spacing values
   static const double xs = 4;

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:transport_app/feature/payment/screens/payment.dart';
+import 'package:cam_ride/feature/payment/screens/payment.dart';
 
 class SelectCarPage extends StatefulWidget {
   const SelectCarPage({super.key});

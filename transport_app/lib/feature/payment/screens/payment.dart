@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:transport_app/feature/ticket/screens/ticket.dart';
+import 'package:cam_ride/feature/ticket/screens/ticket.dart';
 
 class PaymentPage extends StatefulWidget {
   const PaymentPage({super.key});

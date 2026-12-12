@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../../home/screens/home_page.dart';
@@ -326,6 +327,7 @@ class _TicketPageState extends State<TicketPage> {
           ),
         ],
       ),
+      
     );
   }
 }

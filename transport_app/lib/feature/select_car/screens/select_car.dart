@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:transport_app/feature/booking/screens/booking.dart';
+import 'package:cam_ride/feature/booking/screens/booking.dart';
 
 class TripListPage extends StatefulWidget {
   const TripListPage({super.key});

@@ -1,9 +1,13 @@
+import 'package:cam_ride/feature/auth/screens/forget_password.dart';
 import 'package:flutter/material.dart';
-import 'package:transport_app/core/constants/app_colors.dart';
-import 'package:transport_app/feature/auth/screens/register.dart';
-import 'package:transport_app/feature/home/screens/home_page.dart';
+import 'package:cam_ride/core/constants/app_colors.dart';
+import 'package:cam_ride/feature/auth/screens/register.dart';
+import 'package:cam_ride/feature/home/screens/home_page.dart';
 
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/widgets/app_alert.dart';
+import '../models/data_structure.dart';
+import '../providers/auth_provider.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -14,29 +18,48 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   // Controllers: to read what the user typed
-  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final AuthProvider _authProvider = AuthProvider();
 
   // true = hide password, false = show password
   bool _hidePassword = true;
+  bool _isSubmitting = false;
 
   // Always dispose controllers when the page is closed
   @override
   void dispose() {
-    _phoneController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
+    _authProvider.dispose();
     super.dispose();
   }
 
   // Called when user presses the login button
-  void _onLoginPressed() {
-    final phone = _phoneController.text;
+  Future<void> _onLoginPressed() async {
+    if (_isSubmitting) return;
+
+    final email = _emailController.text.trim();
     final password = _passwordController.text;
-    debugPrint('Phone: $phone, Password: $password');
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const HomePage()),
+    if (email.isEmpty || password.isEmpty) {
+      AppAlert.warning('Please enter your email and password.');
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    final loggedIn = await _authProvider.login(
+      LoginRequest(email: email, password: password),
     );
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (loggedIn) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomePage()),
+      );
+    }
   }
 
   @override
@@ -51,7 +74,7 @@ class _LoginPageState extends State<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 60),
+                const SizedBox(height: 50),
 
                 // ---------- Logo ----------
                 Center(
@@ -76,7 +99,7 @@ class _LoginPageState extends State<LoginPage> {
 
                 // ---------- Phone label ----------
                 const Text(
-                  'លេខទូរស័ព្ទ',
+                  'អ៊ីមែល',
                   style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
 
@@ -84,11 +107,11 @@ class _LoginPageState extends State<LoginPage> {
 
                 // ---------- Phone input ----------
                 TextField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    hintText: 'បញ្ចូលលេខទូរស័ព្ទ',
+                    hintText: 'បញ្ចូលអ៊ីមែស',
                     hintStyle: const TextStyle(color: AppColors.textSecondary),
                     prefixIcon: const Icon(
                       Icons.phone_outlined,
@@ -123,7 +146,12 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     GestureDetector(
                       onTap: () {
-                        // TODO: go to forgot password page
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const ForgetPassword(),
+                          ),
+                        );
                       },
                       child: const Text(
                         'ភ្លេចពាក្យសម្ងាត់?',
@@ -188,24 +216,36 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: _onLoginPressed,
+                    onPressed: _isSubmitting ? null : _onLoginPressed,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryColor,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'ចូលគណនី',
-                          style: TextStyle(color: Colors.white, fontSize: 18),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward, color: Colors.white),
-                      ],
-                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'ចូលគណនី',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                                SizedBox(width: 8),
+                                Icon(Icons.arrow_forward, color: Colors.white),
+                              ],
+                            ),
                   ),
                 ),
 
