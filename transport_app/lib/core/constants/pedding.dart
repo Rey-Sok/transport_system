@@ -1,7 +1,3 @@
-import 'package:flutter/material.dart';
-
-import 'package:flutter/material.dart';
-
 class AppPadding {
 // Base spacing values
   static const double xs = 4;

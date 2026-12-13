@@ -14,4 +14,5 @@ const Map<String, String> km = {
   'select_calendar_date': 'ជ្រើសរើសកាលបរិច្ឆេទ',
   'cancel': 'បោះបង់',
   'confirm': 'យល់ព្រម',
+  'update': 'ធ្វើបច្ចុប្បន្នភាព'
 };
