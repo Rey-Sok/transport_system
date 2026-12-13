@@ -1,3 +1,4 @@
+
 const Map<String, String> en = {
   'welcome': 'Welcome',
   'login': 'Login',
@@ -15,5 +16,4 @@ const Map<String, String> en = {
   'cancel': 'Cancel',
   'confirm': 'OK',
   'update': 'update',
-
 };
