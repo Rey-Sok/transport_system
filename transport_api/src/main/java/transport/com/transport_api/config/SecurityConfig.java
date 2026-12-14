@@ -41,10 +41,6 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/auth/me").authenticated()
                 .requestMatchers("/api/v1/auth/**").permitAll()
-                .requestMatchers(org.springframework.http.HttpMethod.GET,
-                        "/api/v1/locations/**",
-                        "/api/v1/trips/**",
-                        "/api/v1/payments/methods").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .requestMatchers("/swagger-ui/**",
                                 "/swagger-ui.html",
