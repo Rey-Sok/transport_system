@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../api/api_auth.dart';
 import '../models/data_structure.dart';
@@ -21,9 +20,7 @@ class AuthProvider extends ChangeNotifier {
   String? errorMessage;
 
   // Handle API requests and global loading.
-  Future<T?> _handleRequest<T>(
-      Future<T> Function() request,
-      ) async {
+  Future<T?> _handleRequest<T>(Future<T> Function() request) async {
     try {
       errorMessage = null;
 
@@ -43,9 +40,7 @@ class AuthProvider extends ChangeNotifier {
 
   // 1. Login
   Future<bool> login(LoginRequest request) async {
-    final result = await _handleRequest(
-          () => _authApi.login(request.toJson()),
-    );
+    final result = await _handleRequest(() => _authApi.login(request.toJson()));
 
     if (result == null) {
       isLoggedIn = false;
@@ -69,7 +64,7 @@ class AuthProvider extends ChangeNotifier {
   // 2. Register Passenger
   Future<bool> register(RegisterRequest request) async {
     final result = await _handleRequest(
-          () => _authApi.register(request.toJson()),
+      () => _authApi.register(request.toJson()),
     );
 
     if (result == null) {
@@ -86,9 +81,7 @@ class AuthProvider extends ChangeNotifier {
 
   // 3. Refresh Token
   Future<bool> refreshToken() async {
-    final result = await _handleRequest(
-          () => _authApi.refreshToken(),
-    );
+    final result = await _handleRequest(() => _authApi.refreshToken());
 
     return result != null;
   }
@@ -96,9 +89,7 @@ class AuthProvider extends ChangeNotifier {
   // 4. Logout
   Future<void> logout() async {
     try {
-      await _handleRequest(
-            () => _authApi.logout(),
-      );
+      await _handleRequest(() => _authApi.logout());
     } finally {
       // Clear local tokens even if API request fails.
       await TokenStorage.clearTokens();
@@ -112,9 +103,7 @@ class AuthProvider extends ChangeNotifier {
 
   // 5. Get Current User Profile
   Future<dynamic> getProfile() async {
-    final result = await _handleRequest(
-          () => _authApi.getProfile(),
-    );
+    final result = await _handleRequest(() => _authApi.getProfile());
 
     if (result != null) {
       user = result['data'];
@@ -125,12 +114,8 @@ class AuthProvider extends ChangeNotifier {
   }
 
   // 6. Update Current User Profile
-  Future<dynamic> updateProfile(
-      Map<String, dynamic> data,
-      ) async {
-    final result = await _handleRequest(
-          () => _authApi.updateProfile(data),
-    );
+  Future<dynamic> updateProfile(Map<String, dynamic> data) async {
+    final result = await _handleRequest(() => _authApi.updateProfile(data));
 
     if (result != null) {
       user = result['data'];
@@ -141,39 +126,23 @@ class AuthProvider extends ChangeNotifier {
   }
 
   // 7. Change Password
-  Future<dynamic> changePassword(
-      Map<String, dynamic> data,
-      ) async {
-    return await _handleRequest(
-          () => _authApi.changePassword(data),
-    );
+  Future<dynamic> changePassword(Map<String, dynamic> data) async {
+    return await _handleRequest(() => _authApi.changePassword(data));
   }
 
   // 8. Forgot Password
-  Future<dynamic> forgotPassword(
-      Map<String, dynamic> data,
-      ) async {
-    return await _handleRequest(
-          () => _authApi.forgotPassword(data),
-    );
+  Future<dynamic> forgotPassword(Map<String, dynamic> data) async {
+    return await _handleRequest(() => _authApi.forgotPassword(data));
   }
 
   // 9. Verify Reset Password OTP
-  Future<dynamic> verifyResetOtp(
-      Map<String, dynamic> data,
-      ) async {
-    return await _handleRequest(
-          () => _authApi.verifyResetOtp(data),
-    );
+  Future<dynamic> verifyResetOtp(Map<String, dynamic> data) async {
+    return await _handleRequest(() => _authApi.verifyResetOtp(data));
   }
 
   // 10. Reset Password
-  Future<dynamic> resetPassword(
-      Map<String, dynamic> data,
-      ) async {
-    return await _handleRequest(
-          () => _authApi.resetPassword(data),
-    );
+  Future<dynamic> resetPassword(Map<String, dynamic> data) async {
+    return await _handleRequest(() => _authApi.resetPassword(data));
   }
 
   // 11. Check login status when app starts.

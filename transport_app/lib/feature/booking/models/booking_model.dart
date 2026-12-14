@@ -12,11 +12,11 @@ class CreateBookingRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'trip_id': tripId,
-        'seat_ids': seatIds,
-        if (boardingStopId != null) 'boarding_stop_id': boardingStopId,
-        if (dropoffStopId != null) 'dropoff_stop_id': dropoffStopId,
-      };
+    'trip_id': tripId,
+    'seat_ids': seatIds,
+    if (boardingStopId != null) 'boarding_stop_id': boardingStopId,
+    if (dropoffStopId != null) 'dropoff_stop_id': dropoffStopId,
+  };
 }
 
 class BookingSeatModel {
@@ -35,7 +35,8 @@ class BookingSeatModel {
   factory BookingSeatModel.fromJson(Map<String, dynamic> json) {
     return BookingSeatModel(
       seatId: ((json['seat_id'] ?? json['seatId'] ?? 0) as num).toInt(),
-      tripSeatId: ((json['trip_seat_id'] ?? json['tripSeatId'] ?? 0) as num).toInt(),
+      tripSeatId: ((json['trip_seat_id'] ?? json['tripSeatId'] ?? 0) as num)
+          .toInt(),
       seatNumber: (json['seat_number'] ?? json['seatNumber']) as String? ?? '',
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
     );
@@ -85,13 +86,14 @@ class BookingModel {
     required this.seats,
   });
 
-  String get originDisplay =>
-      (originNameKm != null && originNameKm!.isNotEmpty) ? originNameKm! : originName;
+  String get originDisplay => (originNameKm != null && originNameKm!.isNotEmpty)
+      ? originNameKm!
+      : originName;
 
   String get destinationDisplay =>
       (destinationNameKm != null && destinationNameKm!.isNotEmpty)
-          ? destinationNameKm!
-          : destinationName;
+      ? destinationNameKm!
+      : destinationName;
 
   BookingModel copyWithTripInfo({
     String? originName,
@@ -128,7 +130,8 @@ class BookingModel {
 
   factory BookingModel.fromJson(Map<String, dynamic> json) {
     final bookingMap = (json['booking'] as Map<String, dynamic>?) ?? json;
-    final seatsList = (json['seats'] as List<dynamic>?) ??
+    final seatsList =
+        (json['seats'] as List<dynamic>?) ??
         (bookingMap['seats'] as List<dynamic>?) ??
         [];
 
@@ -140,24 +143,63 @@ class BookingModel {
     }
 
     return BookingModel(
-      bookingId: ((bookingMap['booking_id'] ?? bookingMap['bookingId']) as num).toInt(),
-      bookingCode: (bookingMap['booking_code'] ?? bookingMap['bookingCode']) as String? ?? '',
+      bookingId: ((bookingMap['booking_id'] ?? bookingMap['bookingId']) as num)
+          .toInt(),
+      bookingCode:
+          (bookingMap['booking_code'] ?? bookingMap['bookingCode'])
+              as String? ??
+          '',
       qrCode: (bookingMap['qr_code'] ?? bookingMap['qrCode']) as String?,
-      tripId: ((bookingMap['trip_id'] ?? bookingMap['tripId']) as num?)?.toInt() ?? 0,
-      originName: (bookingMap['origin_name'] ?? bookingMap['originName']) as String? ?? '',
-      originNameKm: (bookingMap['origin_name_km'] ?? bookingMap['originNameKm']) as String?,
-      destinationName: (bookingMap['destination_name'] ?? bookingMap['destinationName']) as String? ?? '',
-      destinationNameKm: (bookingMap['destination_name_km'] ?? bookingMap['destinationNameKm']) as String?,
-      vehicleType: (bookingMap['vehicle_type'] ?? bookingMap['vehicleType']) as String? ?? '',
-      vehicleClass: (bookingMap['vehicle_class'] ?? bookingMap['vehicleClass']) as String? ?? '',
-      departureDatetime: parseOptDate(bookingMap['departure_datetime'] ?? bookingMap['departureDatetime']),
-      arrivalDatetime: parseOptDate(bookingMap['arrival_datetime'] ?? bookingMap['arrivalDatetime']),
-      passengerName: (bookingMap['passenger_name'] ?? bookingMap['passengerName']) as String?,
-      passengerPhone: (bookingMap['passenger_phone'] ?? bookingMap['passengerPhone']) as String?,
-      totalAmount: ((bookingMap['total_amount'] ?? bookingMap['totalAmount']) as num?)?.toDouble() ?? 0.0,
-      bookingStatus: (bookingMap['booking_status'] ?? bookingMap['bookingStatus']) as String? ?? 'pending',
-      bookingDate: parseOptDate(bookingMap['booking_date'] ?? bookingMap['bookingDate']),
-      expiresAt: parseOptDate(bookingMap['expires_at'] ?? bookingMap['expiresAt']),
+      tripId:
+          ((bookingMap['trip_id'] ?? bookingMap['tripId']) as num?)?.toInt() ??
+          0,
+      originName:
+          (bookingMap['origin_name'] ?? bookingMap['originName']) as String? ??
+          '',
+      originNameKm:
+          (bookingMap['origin_name_km'] ?? bookingMap['originNameKm'])
+              as String?,
+      destinationName:
+          (bookingMap['destination_name'] ?? bookingMap['destinationName'])
+              as String? ??
+          '',
+      destinationNameKm:
+          (bookingMap['destination_name_km'] ?? bookingMap['destinationNameKm'])
+              as String?,
+      vehicleType:
+          (bookingMap['vehicle_type'] ?? bookingMap['vehicleType'])
+              as String? ??
+          '',
+      vehicleClass:
+          (bookingMap['vehicle_class'] ?? bookingMap['vehicleClass'])
+              as String? ??
+          '',
+      departureDatetime: parseOptDate(
+        bookingMap['departure_datetime'] ?? bookingMap['departureDatetime'],
+      ),
+      arrivalDatetime: parseOptDate(
+        bookingMap['arrival_datetime'] ?? bookingMap['arrivalDatetime'],
+      ),
+      passengerName:
+          (bookingMap['passenger_name'] ?? bookingMap['passengerName'])
+              as String?,
+      passengerPhone:
+          (bookingMap['passenger_phone'] ?? bookingMap['passengerPhone'])
+              as String?,
+      totalAmount:
+          ((bookingMap['total_amount'] ?? bookingMap['totalAmount']) as num?)
+              ?.toDouble() ??
+          0.0,
+      bookingStatus:
+          (bookingMap['booking_status'] ?? bookingMap['bookingStatus'])
+              as String? ??
+          'pending',
+      bookingDate: parseOptDate(
+        bookingMap['booking_date'] ?? bookingMap['bookingDate'],
+      ),
+      expiresAt: parseOptDate(
+        bookingMap['expires_at'] ?? bookingMap['expiresAt'],
+      ),
       seats: seatsList
           .map((e) => BookingSeatModel.fromJson(e as Map<String, dynamic>))
           .toList(),

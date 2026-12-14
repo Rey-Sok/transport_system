@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cam_ride/core/storage/token.dart';
 import 'package:cam_ride/core/widgets/app_alert.dart';
-import 'package:cam_ride/feature/booking/models/booking_model.dart';
-import 'package:cam_ride/feature/booking/providers/booking_provider.dart';
-import 'package:cam_ride/feature/payment/screens/payment.dart';
+import 'package:cam_ride/feature/booking/screens/booking_detail.dart';
 import 'package:cam_ride/feature/select_car/models/trip_model.dart';
 import 'package:cam_ride/feature/select_car/providers/trip_provider.dart';
 
@@ -18,7 +15,6 @@ class SelectCarPage extends StatefulWidget {
 
 class _SelectCarPageState extends State<SelectCarPage> {
   final TripProvider _tripProvider = TripProvider();
-  final BookingProvider _bookingProvider = BookingProvider();
   final Set<int> _selectedSeatIds = {};
 
   @override
@@ -41,7 +37,6 @@ class _SelectCarPageState extends State<SelectCarPage> {
   void dispose() {
     _tripProvider.removeListener(_onChanged);
     _tripProvider.dispose();
-    _bookingProvider.dispose();
     super.dispose();
   }
 
@@ -65,46 +60,23 @@ class _SelectCarPageState extends State<SelectCarPage> {
       return;
     }
 
-    final token = await TokenStorage.getAccessToken();
-    if (!mounted) return;
-    if (token == null || token.isEmpty) {
-      AppAlert.warning('សូមចូលប្រើប្រាស់ជាមុនសិន');
-      Navigator.pushNamed(context, '/login');
-      return;
-    }
-
-    final trip = _tripProvider.selectedTripDetail?.trip ?? widget.trip;
+    final detail = _tripProvider.selectedTripDetail;
+    final trip = detail?.trip ?? widget.trip;
     if (trip == null) return;
 
-    final stops = _tripProvider.selectedTripDetail?.stops ?? [];
-    final boardingStopId = stops.isNotEmpty ? stops.first.stopId : null;
-    final dropoffStopId = stops.length > 1 ? stops.last.stopId : null;
-
-    final created = await _bookingProvider.createBooking(
-      CreateBookingRequest(
-        tripId: trip.tripId,
-        seatIds: _selectedSeatIds.toList(),
-        boardingStopId: boardingStopId,
-        dropoffStopId: dropoffStopId,
-      ),
-    );
-
-    if (!mounted || created == null) return;
-    final enrichedBooking = created.copyWithTripInfo(
-      originName: trip.originName,
-      originNameKm: trip.originNameKm,
-      destinationName: trip.destinationName,
-      destinationNameKm: trip.destinationNameKm,
-      vehicleType: trip.vehicleType,
-      vehicleClass: trip.vehicleClass,
-      departureDatetime: trip.departureDatetime,
-      arrivalDatetime: trip.arrivalDatetime,
-    );
+    final selectedSeats = (detail?.seats ?? [])
+        .where((s) => _selectedSeatIds.contains(s.seatId))
+        .toList();
+    if (selectedSeats.isEmpty) return;
 
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => PaymentPage(booking: enrichedBooking),
+        builder: (context) => BookingDetailPage(
+          trip: trip,
+          selectedSeats: selectedSeats,
+          stops: detail?.stops ?? [],
+        ),
       ),
     );
   }

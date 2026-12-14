@@ -29,7 +29,8 @@ class TicketDetailPage extends StatelessWidget {
         : const Color(0xFFFFFBEB);
     final ticketNumber = ticket['ticket_number'] ?? '';
     final phone = ticket['phone'] ?? '';
-    final qrData = ticket['qr_code'] ??
+    final qrData =
+        ticket['qr_code'] ??
         'TICKET:$ticketNumber|ROUTE:${ticket['route'] ?? ''}|'
             'DATE:${ticket['date'] ?? ''}|SEATS:${ticket['seats'] ?? ''}';
 
