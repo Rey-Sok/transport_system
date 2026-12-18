@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:transport_app/feature/profile/data/models/passenger_profile.dart';
-import 'package:transport_app/feature/profile/data/repositories/mock_profile_repository.dart';
-import 'package:transport_app/feature/profile/data/services/profile_cache_helper.dart';
-import 'package:transport_app/feature/profile/data/services/profile_token_storage.dart';
-import 'package:transport_app/feature/profile/localization/profile_localizations.dart';
-import 'package:transport_app/feature/profile/state/profile_controller.dart';
+import 'package:cam_ride/feature/profile/data/models/passenger_profile.dart';
+import 'package:cam_ride/feature/profile/data/repositories/mock_profile_repository.dart';
+import 'package:cam_ride/feature/profile/data/services/profile_cache_helper.dart';
+import 'package:cam_ride/feature/profile/data/services/profile_token_storage.dart';
+import 'package:cam_ride/feature/profile/localization/profile_localizations.dart';
+import 'package:cam_ride/feature/profile/state/profile_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

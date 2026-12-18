@@ -4,7 +4,8 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../auth/screens/login.dart';
-import '../data/repositories/mock_profile_repository.dart';
+import '../data/repositories/api_profile_repository.dart';
+import '../data/services/profile_api_client.dart';
 import '../data/services/profile_token_storage.dart';
 import '../localization/profile_localizations.dart';
 import '../state/profile_controller.dart';
@@ -50,12 +51,17 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
-    _controller = widget.controller ??
-        ProfileController(
-          repository: MockProfileRepository(
-            tokenStorage: InMemoryProfileTokenStorage(),
-          ),
-        );
+    if (widget.controller != null) {
+      _controller = widget.controller!;
+    } else {
+      final tokenStorage = SecureProfileTokenStorage();
+      _controller = ProfileController(
+        repository: ApiProfileRepository(
+          apiClient: ProfileApiClient(tokenStorage: tokenStorage),
+          tokenStorage: tokenStorage,
+        ),
+      );
+    }
 
     _ownsLocaleController = widget.localeController == null;
     _localeController = widget.localeController ?? ProfileLocaleController();
@@ -101,17 +107,14 @@ class _ProfilePageState extends State<ProfilePage> {
     if (confirmed == true) {
       await _controller.clearCache();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.tr('cache_cleared'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(strings.tr('cache_cleared'))));
     }
   }
 
   Future<void> _handleLogout(ProfileLocalizations strings) async {
-    final confirmed = await LogoutConfirmDialog.show(
-      context,
-      strings: strings,
-    );
+    final confirmed = await LogoutConfirmDialog.show(context, strings: strings);
     if (confirmed != true) return;
 
     final ok = await _controller.logout();
@@ -119,9 +122,9 @@ class _ProfilePageState extends State<ProfilePage> {
     if (ok) {
       _navigateToLogin();
     } else if (_controller.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_controller.errorMessage!)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_controller.errorMessage!)));
     }
   }
 
@@ -137,9 +140,9 @@ class _ProfilePageState extends State<ProfilePage> {
     if (ok) {
       _navigateToLogin();
     } else if (_controller.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_controller.errorMessage!)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_controller.errorMessage!)));
     }
   }
 
@@ -163,42 +166,52 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     )
                   : profile == null && _controller.errorMessage != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSizes.lg),
-                            child: ProfileCard(
-                              padding: const EdgeInsets.all(AppSizes.lg),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.error_outline_rounded,
-                                    color: AppColors.errorColor,
-                                    size: 40,
-                                  ),
-                                  const SizedBox(height: AppSizes.md),
-                                  Text(
-                                    strings.tr('load_profile_error'),
-                                    textAlign: TextAlign.center,
-                                    style: AppTextStyles.body,
-                                  ),
-                                  const SizedBox(height: AppSizes.md),
-                                  TextButton(
-                                    onPressed: _controller.loadProfile,
-                                    child: Text(
-                                      strings.tr('retry'),
-                                      style: AppTextStyles.bodyMedium.copyWith(
-                                        color: AppColors.primaryColor,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSizes.lg),
+                        child: ProfileCard(
+                          padding: const EdgeInsets.all(AppSizes.lg),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.error_outline_rounded,
+                                color: AppColors.errorColor,
+                                size: 40,
                               ),
-                            ),
+                              const SizedBox(height: AppSizes.md),
+                              Text(
+                                strings.tr('load_profile_error'),
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.body,
+                              ),
+                              if (_controller.errorMessage != null) ...[
+                                const SizedBox(height: AppSizes.sm),
+                                Text(
+                                  _controller.errorMessage!,
+                                  textAlign: TextAlign.center,
+                                  style: AppTextStyles.caption.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: AppSizes.md),
+                              TextButton(
+                                onPressed: _controller.loadProfile,
+                                child: Text(
+                                  strings.tr('retry'),
+                                  style: AppTextStyles.bodyMedium.copyWith(
+                                    color: AppColors.primaryColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        )
-                      : SingleChildScrollView(
+                        ),
+                      ),
+                    )
+                  : SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(
                         AppSizes.peddingY,
                         AppSizes.peddingX,
@@ -211,7 +224,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           ProfileHeader(
                             displayName: profile != null
                                 ? '${profile.lastName} ${profile.firstName}'
-                                    .trim()
+                                      .trim()
                                 : '',
                             profileImage: profile?.profileImage,
                           ),
@@ -245,8 +258,9 @@ class _ProfilePageState extends State<ProfilePage> {
                             child: Text(
                               strings.tr('settings'),
                               style: AppTextStyles.label.copyWith(
-                                color: AppColors.textOnPrimary
-                                    .withValues(alpha: 0.7),
+                                color: AppColors.textOnPrimary.withValues(
+                                  alpha: 0.7,
+                                ),
                               ),
                             ),
                           ),
@@ -370,8 +384,9 @@ class _ProfilePageState extends State<ProfilePage> {
                             child: Text(
                               '${strings.tr('app_version')} ${_controller.appVersion}',
                               style: AppTextStyles.caption.copyWith(
-                                color: AppColors.textOnPrimary
-                                    .withValues(alpha: 0.55),
+                                color: AppColors.textOnPrimary.withValues(
+                                  alpha: 0.55,
+                                ),
                               ),
                             ),
                           ),

@@ -15,6 +15,7 @@ class PaymentApi {
         .toList();
   }
 
+
   Future<PaymentQrModel> generateQr(int bookingId) async {
     final response = await _dio.post(
       '/payments/gen_qr',

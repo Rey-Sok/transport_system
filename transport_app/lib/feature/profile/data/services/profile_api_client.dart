@@ -1,6 +1,4 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
+import 'package:dio/dio.dart';
 
 import 'profile_token_storage.dart';
 
@@ -15,49 +13,53 @@ class ProfileApiException implements Exception {
       'ProfileApiException(statusCode: $statusCode, message: $message)';
 }
 
-/// Shared API client for Profile REST requests (base URL, Bearer token injection,
-/// SwaggerErrorResponse parsing, and single-retry 401 token refresh).
+/// REST client that works on Flutter Web and native Flutter targets.
 class ProfileApiClient {
-  static const String defaultBaseUrl = 'https://transport-api-rnn3.onrender.com';
+  static const String defaultBaseUrl =
+      'https://transport-api-rnn3.onrender.com';
   static const String refreshPath = '/api/v1/refresh';
 
   final String baseUrl;
   final ProfileTokenStorage tokenStorage;
-  final HttpClient? _httpClient;
-
+  late final Dio _dio;
   Future<bool>? _inFlightRefresh;
 
   ProfileApiClient({
     this.baseUrl = defaultBaseUrl,
     required this.tokenStorage,
-    this._httpClient,
-  });
+  }) {
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: baseUrl,
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 30),
+        headers: const {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+      ),
+    );
+  }
 
   Future<Map<String, dynamic>> get(String path) => _send('GET', path);
 
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? body,
-  }) =>
-      _send('POST', path, body: body);
+  }) => _send('POST', path, body: body);
 
-  Future<Map<String, dynamic>> put(
-    String path, {
-    Map<String, dynamic>? body,
-  }) =>
+  Future<Map<String, dynamic>> put(String path, {Map<String, dynamic>? body}) =>
       _send('PUT', path, body: body);
 
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? body,
-  }) =>
-      _send('PATCH', path, body: body);
+  }) => _send('PATCH', path, body: body);
 
   Future<Map<String, dynamic>> delete(
     String path, {
     Map<String, dynamic>? body,
-  }) =>
-      _send('DELETE', path, body: body);
+  }) => _send('DELETE', path, body: body);
 
   Future<Map<String, dynamic>> _send(
     String method,
@@ -65,64 +67,41 @@ class ProfileApiClient {
     Map<String, dynamic>? body,
     bool isRetry = false,
   }) async {
-    final client = _httpClient ?? HttpClient();
-    final uri = Uri.parse('$baseUrl$path');
-
     try {
-      final request = await client.openUrl(method, uri);
-      request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-
+      final headers = <String, dynamic>{};
       if (path != refreshPath) {
         final token = await tokenStorage.getAccessToken();
         if (token != null && token.isNotEmpty) {
-          request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+          headers['Authorization'] = 'Bearer $token';
         }
       }
 
-      if (body != null) {
-        request.write(jsonEncode(body));
-      }
+      final response = await _dio.request<dynamic>(
+        path,
+        data: body,
+        options: Options(method: method, headers: headers),
+      );
+      return _decodeData(response.data);
+    } on DioException catch (e) {
+      final statusCode = e.response?.statusCode;
+      final decoded = _decodeData(e.response?.data);
 
-      final response = await request.close();
-      final raw = await response.transform(utf8.decoder).join();
-      final decoded = _decodeJson(raw);
-
-      if (response.statusCode == HttpStatus.unauthorized &&
-          !isRetry &&
-          path != refreshPath) {
+      if (statusCode == 401 && !isRetry && path != refreshPath) {
         final refreshed = await _refreshTokensSingleFlight();
         if (refreshed) {
           return _send(method, path, body: body, isRetry: true);
         }
-        throw ProfileApiException(
-          _extractErrorMessage(decoded, response.statusCode),
-          statusCode: response.statusCode,
-        );
       }
 
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw ProfileApiException(
-          _extractErrorMessage(decoded, response.statusCode),
-          statusCode: response.statusCode,
-        );
-      }
-
-      return decoded;
-    } on ProfileApiException {
-      rethrow;
-    } on SocketException catch (e) {
-      throw ProfileApiException('Network error: ${e.message}');
-    } on FormatException {
-      throw const ProfileApiException('Invalid response format from server');
-    } finally {
-      if (_httpClient == null) {
-        client.close();
-      }
+      final message = statusCode == null
+          ? 'Network error (${e.type.name}): ${e.message ?? 'Unable to reach server'}'
+          : _extractErrorMessage(decoded, statusCode);
+      throw ProfileApiException(message, statusCode: statusCode);
+    } catch (e) {
+      throw ProfileApiException('Network error: $e');
     }
   }
 
-  /// Ensures concurrent 401 responses trigger only one `/api/v1/refresh` call.
   Future<bool> _refreshTokensSingleFlight() {
     final existing = _inFlightRefresh;
     if (existing != null) return existing;
@@ -141,26 +120,18 @@ class ProfileApiClient {
       return false;
     }
 
-    final client = _httpClient ?? HttpClient();
-    final uri = Uri.parse('$baseUrl$refreshPath');
-
     try {
-      final request = await client.openUrl('POST', uri);
-      request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.write(jsonEncode({'refresh_token': refreshToken}));
-
-      final response = await request.close();
-      final raw = await response.transform(utf8.decoder).join();
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        await tokenStorage.clearTokens();
-        return false;
-      }
-
-      final decoded = _decodeJson(raw);
-      final data = (decoded['data'] as Map<String, dynamic>?) ?? decoded;
-      final newAccess = data['access_token'] as String?;
-      final newRefresh = data['refresh_token'] as String?;
+      final response = await _dio.post<dynamic>(
+        refreshPath,
+        data: {'refresh_token': refreshToken},
+      );
+      final responseData = _decodeData(response.data);
+      final nestedData = responseData['data'];
+      final tokenData = nestedData is Map<String, dynamic>
+          ? nestedData
+          : responseData;
+      final newAccess = tokenData['access_token'] as String?;
+      final newRefresh = tokenData['refresh_token'] as String?;
 
       if (newAccess == null ||
           newAccess.isEmpty ||
@@ -178,21 +149,16 @@ class ProfileApiClient {
     } catch (_) {
       await tokenStorage.clearTokens();
       return false;
-    } finally {
-      if (_httpClient == null) {
-        client.close();
-      }
     }
   }
 
-  Map<String, dynamic> _decodeJson(String raw) {
-    if (raw.isEmpty) return <String, dynamic>{};
-    final parsed = jsonDecode(raw);
-    if (parsed is Map<String, dynamic>) return parsed;
+  Map<String, dynamic> _decodeData(dynamic data) {
+    if (data is Map<String, dynamic>) return data;
+    if (data is Map) return Map<String, dynamic>.from(data);
     return <String, dynamic>{};
   }
 
-  String _extractErrorMessage(Map<String, dynamic> decoded, int statusCode) {
+  String _extractErrorMessage(Map<String, dynamic> decoded, int? statusCode) {
     final errorField = decoded['error'];
     if (errorField is Map<String, dynamic>) {
       final nestedMessage = errorField['message'] as String?;
@@ -200,18 +166,14 @@ class ProfileApiClient {
         return nestedMessage;
       }
       final nestedCode = errorField['code'] as String?;
-      if (nestedCode != null && nestedCode.isNotEmpty) {
-        return nestedCode;
-      }
+      if (nestedCode != null && nestedCode.isNotEmpty) return nestedCode;
     } else if (errorField is String && errorField.isNotEmpty) {
       return errorField;
     }
 
     final message = decoded['message'] as String?;
-    if (message != null && message.isNotEmpty) {
-      return message;
-    }
-
-    return 'Request failed with status $statusCode';
+    if (message != null && message.isNotEmpty) return message;
+    if (statusCode != null) return 'Request failed with status $statusCode';
+    return 'Network error. Please check your connection.';
   }
 }

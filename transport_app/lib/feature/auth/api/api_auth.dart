@@ -15,17 +15,33 @@ class AuthApi {
     // Get response data.
     final result = response.data;
 
-    // Extract tokens from backend response.
-    final accessToken = result['data']['access_token'];
-    final refreshToken = result['data']['refresh_token'];
+    // Login returns tokens under data.tokens (see doc/doc.json).
+    final responseData = result['data'];
+    final tokenData = responseData is Map<String, dynamic>
+        ? responseData['tokens']
+        : null;
+    final tokens = tokenData is Map<String, dynamic>
+        ? tokenData
+        : responseData is Map<String, dynamic>
+        ? responseData
+        : <String, dynamic>{};
+    final accessToken = tokens['access_token'];
+    final refreshToken = tokens['refresh_token'];
 
     // Save tokens securely.
-    if (accessToken != null && refreshToken != null) {
-      await TokenStorage.saveTokens(
-        accessToken: accessToken,
-        refreshToken: refreshToken,
+    if (accessToken is! String ||
+        accessToken.isEmpty ||
+        refreshToken is! String ||
+        refreshToken.isEmpty) {
+      throw const FormatException(
+        'Login response did not contain valid access and refresh tokens',
       );
     }
+
+    await TokenStorage.saveTokens(
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+    );
 
     return result;
   }
@@ -36,7 +52,7 @@ class AuthApi {
     return response.data;
   }
 
-// 3. Refresh Token
+  // 3. Refresh Token
   Future<dynamic> refreshToken() async {
     // 1. Get saved refresh token.
     final refreshToken = await TokenStorage.getRefreshToken();
@@ -48,9 +64,7 @@ class AuthApi {
     // 2. Send refresh token to backend.
     final response = await _dio.post(
       '/refresh',
-      data: {
-        'refresh_token': refreshToken,
-      },
+      data: {'refresh_token': refreshToken},
     );
 
     // 3. Get response data.
@@ -98,40 +112,28 @@ class AuthApi {
 
   // 7. Change Password
   Future<dynamic> changePassword(Map<String, dynamic> data) async {
-    final response = await _dio.patch(
-      '/change-password',
-      data: data,
-    );
+    final response = await _dio.patch('/change-password', data: data);
 
     return response.data;
   }
 
   // 8. Forgot Password
   Future<dynamic> forgotPassword(Map<String, dynamic> data) async {
-    final response = await _dio.post(
-      '/forgot-password',
-      data: data,
-    );
+    final response = await _dio.post('/forgot-password', data: data);
 
     return response.data;
   }
 
   // 9. Verify Reset Password OTP
   Future<dynamic> verifyResetOtp(Map<String, dynamic> data) async {
-    final response = await _dio.post(
-      '/verify-reset-otp',
-      data: data,
-    );
+    final response = await _dio.post('/verify-reset-otp', data: data);
 
     return response.data;
   }
 
   // 10. Reset Password
   Future<dynamic> resetPassword(Map<String, dynamic> data) async {
-    final response = await _dio.post(
-      '/reset-password',
-      data: data,
-    );
+    final response = await _dio.post('/reset-password', data: data);
 
     return response.data;
   }

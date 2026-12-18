@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:cam_ride/feature/ticket/providers/ticket_provider.dart';
 
@@ -6,7 +5,9 @@ import '../../home/screens/home_page.dart';
 import 'ticket_detail.dart';
 
 class TicketPage extends StatefulWidget {
-  const TicketPage({super.key});
+  final bool showBottomNavigationBar;
+
+  const TicketPage({super.key, this.showBottomNavigationBar = true});
 
   @override
   State<TicketPage> createState() => _TicketPageState();
@@ -77,7 +78,8 @@ class _TicketPageState extends State<TicketPage> {
                                       _ticketProvider.errorMessage ??
                                           'មិនទាន់មានសំបុត្រទេ',
                                       style: const TextStyle(
-                                          color: Colors.white70),
+                                        color: Colors.white70,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -85,172 +87,194 @@ class _TicketPageState extends State<TicketPage> {
                             : ListView.builder(
                                 itemCount: _ticketProvider.tickets.length,
                                 itemBuilder: (context, index) {
-                                  final ticket =
-                                      _ticketProvider.tickets[index].toDetailMap();
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      ticket['route'] ?? '',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16,
-                                        color: Color(0xFF0F172A),
-                                      ),
+                                  final ticket = _ticketProvider.tickets[index]
+                                      .toDetailMap();
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 14),
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(16),
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      ticket['bus'] ?? '',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              // រូបតំណាងរថយន្ត
-                              const Icon(
-                                Icons.directions_bus,
-                                color: Color(0xFF334155),
-                                size: 28,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.calendar_today,
-                                size: 12,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  '${ticket['date'] ?? ''}  -  ',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const Icon(
-                                Icons.access_time,
-                                size: 12,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                ticket['time'] ?? '',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(children: [_buildBadge(ticket['seats'] ?? '')]),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 10),
-                            child: Divider(height: 1, color: Color(0xFFF1F5F9)),
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  const Text(
-                                    'Total: ',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  Text(
-                                    ticket['total'] ?? '',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                      color: Color(0xFFEA580C),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 6,
-                                  ),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          TicketDetailPage(ticket: ticket),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    ticket['route'] ?? '',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      fontSize: 16,
+                                                      color: Color(0xFF0F172A),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    ticket['bus'] ?? '',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      color: Colors.grey,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            // រូបតំណាងរថយន្ត
+                                            const Icon(
+                                              Icons.directions_bus,
+                                              color: Color(0xFF334155),
+                                              size: 28,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.calendar_today,
+                                              size: 12,
+                                              color: Colors.grey,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Flexible(
+                                              child: Text(
+                                                '${ticket['date'] ?? ''}  -  ',
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  color: Colors.grey,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            const Icon(
+                                              Icons.access_time,
+                                              size: 12,
+                                              color: Colors.grey,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              ticket['time'] ?? '',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.grey,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            _buildBadge(ticket['seats'] ?? ''),
+                                          ],
+                                        ),
+                                        const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: 10,
+                                          ),
+                                          child: Divider(
+                                            height: 1,
+                                            color: Color(0xFFF1F5F9),
+                                          ),
+                                        ),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                const Text(
+                                                  'Total: ',
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 13,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  ticket['total'] ?? '',
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 15,
+                                                    color: Color(0xFFEA580C),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            TextButton(
+                                              style: TextButton.styleFrom(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 6,
+                                                    ),
+                                                minimumSize: Size.zero,
+                                                tapTargetSize:
+                                                    MaterialTapTargetSize
+                                                        .shrinkWrap,
+                                              ),
+                                              onPressed: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        TicketDetailPage(
+                                                          ticket: ticket,
+                                                        ),
+                                                  ),
+                                                );
+                                              },
+                                              child: const Text(
+                                                'មើលព័ត៌មានលម្អិត',
+                                                style: TextStyle(
+                                                  color: Color(0xFFEA580C),
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ),
                                   );
                                 },
-                                child: const Text(
-                                  'មើលព័ត៌មានលម្អិត',
-                                  style: TextStyle(
-                                    color: Color(0xFFEA580C),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
                               ),
-                            ],
-                          ),
-                        ],
                       ),
-                    );
-                  },
-                ),
               ),
-            ),
             ),
           ],
         ),
       ),
       // Bottom Navigation Bar ដូចក្នុងរូបភាព[cite: 14]
-      bottomNavigationBar: Container(
-        color: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(Icons.home_outlined, 'ទំព័រដើម', 0),
-            _buildNavItem(Icons.calendar_month, 'សំបុត្រ', 1),
-            _buildNavItem(Icons.person_outline, 'គណនី', 2),
-          ],
-        ),
-      ),
+      bottomNavigationBar: widget.showBottomNavigationBar
+          ? Container(
+              color: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _buildNavItem(Icons.home_outlined, 'ទំព័រដើម', 0),
+                  _buildNavItem(Icons.calendar_month, 'សំបុត្រ', 1),
+                  _buildNavItem(Icons.person_outline, 'គណនី', 2),
+                ],
+              ),
+            )
+          : null,
     );
   }
 
@@ -308,7 +332,6 @@ class _TicketPageState extends State<TicketPage> {
           ),
         ],
       ),
-      
     );
   }
 }

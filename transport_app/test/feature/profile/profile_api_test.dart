@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:transport_app/feature/profile/data/models/passenger_profile.dart';
-import 'package:transport_app/feature/profile/data/repositories/api_profile_repository.dart';
-import 'package:transport_app/feature/profile/data/services/profile_api_client.dart';
-import 'package:transport_app/feature/profile/data/services/profile_token_storage.dart';
+import 'package:cam_ride/feature/profile/data/models/passenger_profile.dart';
+import 'package:cam_ride/feature/profile/data/repositories/api_profile_repository.dart';
+import 'package:cam_ride/feature/profile/data/services/profile_api_client.dart';
+import 'package:cam_ride/feature/profile/data/services/profile_token_storage.dart';
 
 class _RecordedRequest {
   final String method;

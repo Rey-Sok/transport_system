@@ -2,7 +2,6 @@ import 'package:cam_ride/feature/auth/screens/forget_password.dart';
 import 'package:flutter/material.dart';
 import 'package:cam_ride/core/constants/app_colors.dart';
 import 'package:cam_ride/feature/auth/screens/register.dart';
-import 'package:cam_ride/feature/home/screens/home_page.dart';
 
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/app_alert.dart';
@@ -55,10 +54,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isSubmitting = false);
 
     if (loggedIn) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const HomePage()),
-      );
+      Navigator.pushReplacementNamed(context, '/home');
     }
   }
 
@@ -233,19 +229,19 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           )
                         : const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  'ចូលគណនី',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                  ),
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'ចូលគណនី',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
                                 ),
-                                SizedBox(width: 8),
-                                Icon(Icons.arrow_forward, color: Colors.white),
-                              ],
-                            ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(Icons.arrow_forward, color: Colors.white),
+                            ],
+                          ),
                   ),
                 ),
 

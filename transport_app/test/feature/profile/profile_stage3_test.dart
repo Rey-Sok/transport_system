@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:transport_app/feature/profile/data/models/passenger_profile.dart';
-import 'package:transport_app/feature/profile/data/repositories/mock_profile_repository.dart';
-import 'package:transport_app/feature/profile/data/services/profile_api_client.dart';
-import 'package:transport_app/feature/profile/data/services/profile_cache_helper.dart';
-import 'package:transport_app/feature/profile/data/services/profile_token_storage.dart';
-import 'package:transport_app/feature/profile/localization/profile_localizations.dart';
-import 'package:transport_app/feature/profile/screens/change_password_page.dart';
-import 'package:transport_app/feature/profile/screens/contact_us_page.dart';
-import 'package:transport_app/feature/profile/screens/edit_profile_page.dart';
-import 'package:transport_app/feature/profile/screens/policy_page.dart';
-import 'package:transport_app/feature/profile/screens/profile_page.dart';
-import 'package:transport_app/feature/profile/state/profile_controller.dart';
-import 'package:transport_app/feature/profile/widgets/delete_account_dialog.dart';
-import 'package:transport_app/feature/profile/widgets/logout_confirm_dialog.dart';
+import 'package:cam_ride/feature/profile/data/models/passenger_profile.dart';
+import 'package:cam_ride/feature/profile/data/repositories/mock_profile_repository.dart';
+import 'package:cam_ride/feature/profile/data/services/profile_api_client.dart';
+import 'package:cam_ride/feature/profile/data/services/profile_cache_helper.dart';
+import 'package:cam_ride/feature/profile/data/services/profile_token_storage.dart';
+import 'package:cam_ride/feature/profile/localization/profile_localizations.dart';
+import 'package:cam_ride/feature/profile/screens/change_password_page.dart';
+import 'package:cam_ride/feature/profile/screens/contact_us_page.dart';
+import 'package:cam_ride/feature/profile/screens/edit_profile_page.dart';
+import 'package:cam_ride/feature/profile/screens/policy_page.dart';
+import 'package:cam_ride/feature/profile/screens/profile_page.dart';
+import 'package:cam_ride/feature/profile/state/profile_controller.dart';
+import 'package:cam_ride/feature/profile/widgets/delete_account_dialog.dart';
+import 'package:cam_ride/feature/profile/widgets/logout_confirm_dialog.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
