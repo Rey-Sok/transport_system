@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Profile-module-scoped localization strings ('km' and 'en').
 ///
@@ -132,6 +133,7 @@ class ProfileLocalizations {
     'retry': 'Retry',
     'photo_picker_unavailable': 'Photo picker is not available yet.',
     'edit_profile_info_hint': 'Update your personal details and contact information.',
+    'generic_error': 'Something went wrong. Please try again.',
   };
 
   static const Map<String, String> _km = {
@@ -240,11 +242,14 @@ class ProfileLocalizations {
     'retry': 'ព្យាយាមម្តងទៀត',
     'photo_picker_unavailable': 'មុខងារជ្រើសរើសរូបភាពមិនទាន់អាចប្រើបានទេ។',
     'edit_profile_info_hint': 'កែប្រែព័ត៌មានផ្ទាល់ខ្លួន និងព័ត៌មានទំនាក់ទំនងរបស់អ្នក។',
+    'generic_error': 'មានបញ្ហាកើតឡើង។ សូមព្យាយាមម្តងទៀត។',
   };
 }
 
 /// Manages the active locale for the Profile module.
 class ProfileLocaleController extends ChangeNotifier {
+  static const String _prefsKey = 'camride_profile_locale';
+
   Locale _locale;
 
   ProfileLocaleController({Locale initialLocale = const Locale('km')})
@@ -254,6 +259,20 @@ class ProfileLocaleController extends ChangeNotifier {
   String get languageCode => _locale.languageCode;
   ProfileLocalizations get strings => ProfileLocalizations(_locale);
 
+  Future<void> loadSavedLocale() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_prefsKey);
+      if ((saved == 'km' || saved == 'en') &&
+          saved != _locale.languageCode) {
+        _locale = Locale(saved!);
+        notifyListeners();
+      }
+    } catch (_) {
+      // Ignore storage errors in tests/environments without platform channels.
+    }
+  }
+
   void setLocale(Locale newLocale) {
     if (newLocale.languageCode != 'km' && newLocale.languageCode != 'en') {
       return;
@@ -261,6 +280,16 @@ class ProfileLocaleController extends ChangeNotifier {
     if (_locale.languageCode == newLocale.languageCode) return;
     _locale = Locale(newLocale.languageCode);
     notifyListeners();
+    _persistLocale(newLocale.languageCode);
+  }
+
+  Future<void> _persistLocale(String code) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey, code);
+    } catch (_) {
+      // Ignore storage errors in tests/environments without platform channels.
+    }
   }
 }
 

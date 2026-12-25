@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/pedding.dart';
 import '../models/home_location.dart';
 
 class HomeLocationField extends StatelessWidget {
@@ -31,17 +33,36 @@ class HomeLocationField extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppPadding.md,
+            vertical: 10,
+          ),
           child: Row(
             children: [
-              Icon(icon, size: 28, color: AppColors.textSecondary),
-              const SizedBox(width: 16),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: hasError
+                      ? const Color(0xFFFFF0F0)
+                      : AppColors.iconBackground,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
+                ),
+                child: Icon(
+                  icon,
+                  size: 22,
+                  color: hasError
+                      ? AppColors.errorColor
+                      : AppColors.primaryColor,
+                ),
+              ),
+              const SizedBox(width: AppPadding.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(label, style: AppTextStyles.label),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSizes.xs),
                     Text(
                       selectedLocation?.displayName ?? hint,
                       maxLines: 1,
@@ -50,16 +71,17 @@ class HomeLocationField extends StatelessWidget {
                         fontWeight: selectedLocation == null
                             ? FontWeight.normal
                             : FontWeight.w600,
-                        color: hasError ? AppColors.errorColor : null,
+                        color: hasError
+                            ? AppColors.errorColor
+                            : selectedLocation == null
+                                ? AppColors.textSecondary
+                                : AppColors.textColor,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.textSecondary,
-              ),
+              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
             ],
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
+import '../../../core/constants/app_text_styles.dart';
 
 /// Shows a themed Material date picker matching CamRide's orange & white style.
 Future<DateTime?> showProfileDatePicker({
@@ -35,23 +36,16 @@ Future<DateTime?> showProfileDatePicker({
                   backgroundColor: AppColors.surfaceColor,
                   headerBackgroundColor: AppColors.primaryColor,
                   headerForegroundColor: AppColors.textOnPrimary,
-                  headerHelpStyle: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: AppSizes.fontSM,
+                  headerHelpStyle: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textOnPrimary.withValues(alpha: 0.7),
                   ),
-                  headerHeadlineStyle: const TextStyle(
+                  headerHeadlineStyle: AppTextStyles.heading2.copyWith(
                     color: AppColors.textOnPrimary,
-                    fontSize: AppSizes.font2XL,
+                  ),
+                  weekdayStyle: AppTextStyles.caption.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
-                  weekdayStyle: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: AppSizes.fontXS,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  dayStyle: const TextStyle(
-                    color: AppColors.textColor,
-                    fontSize: AppSizes.fontMD,
+                  dayStyle: AppTextStyles.body.copyWith(
                     fontWeight: FontWeight.w500,
                   ),
                   dayForegroundColor: WidgetStateProperty.resolveWith((states) {

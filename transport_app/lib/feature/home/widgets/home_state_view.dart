@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
 
 class HomeStateView extends StatelessWidget {
@@ -23,7 +24,7 @@ class HomeStateView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSizes.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -33,7 +34,7 @@ class HomeStateView extends StatelessWidget {
               )
             else
               Icon(icon, size: 40, color: AppColors.textSecondary),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSizes.md),
             Text(
               message,
               textAlign: TextAlign.center,
@@ -42,7 +43,7 @@ class HomeStateView extends StatelessWidget {
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSizes.md),
               OutlinedButton(
                 onPressed: onAction,
                 style: OutlinedButton.styleFrom(

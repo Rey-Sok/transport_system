@@ -5,6 +5,9 @@ import 'package:cam_ride/feature/auth/screens/login.dart';
 import 'package:cam_ride/feature/auth/screens/register.dart';
 import 'package:cam_ride/feature/auth/screens/forget_password.dart';
 
+import '../core/constants/app_colors.dart';
+import '../core/constants/app_sizes.dart';
+import '../core/constants/app_text_styles.dart';
 import '../core/widgets/app_alert.dart';
 import '../core/widgets/app_loading.dart';
 import '../feature/profile/screens/profile_page.dart';
@@ -38,29 +41,100 @@ class _AppNavigationPageState extends State<AppNavigationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.backgroundColor,
       body: IndexedStack(index: _selectedIndex, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSizes.peddingY,
+            AppSizes.sm,
+            AppSizes.peddingY,
+            AppSizes.md,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: 'Bookings',
+          child: Container(
+            height: 66,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceColor,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.2),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                _BottomNavItem(
+                  icon: Icons.home_rounded,
+                  inactiveIcon: Icons.home_outlined,
+                  label: 'ទំព័រដើម',
+                  selected: _selectedIndex == 0,
+                  onTap: () => setState(() => _selectedIndex = 0),
+                ),
+                _BottomNavItem(
+                  icon: Icons.calendar_month_rounded,
+                  inactiveIcon: Icons.calendar_month_outlined,
+                  label: 'សំបុត្រ',
+                  selected: _selectedIndex == 1,
+                  onTap: () => setState(() => _selectedIndex = 1),
+                ),
+                _BottomNavItem(
+                  icon: Icons.person_rounded,
+                  inactiveIcon: Icons.person_outline_rounded,
+                  label: 'គណនី',
+                  selected: _selectedIndex == 2,
+                  onTap: () => setState(() => _selectedIndex = 2),
+                ),
+              ],
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavItem extends StatelessWidget {
+  final IconData icon;
+  final IconData inactiveIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _BottomNavItem({
+    required this.icon,
+    required this.inactiveIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.primaryColor : AppColors.textSecondary;
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(selected ? icon : inactiveIcon, color: color, size: 24),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.caption.copyWith(
+                color: color,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

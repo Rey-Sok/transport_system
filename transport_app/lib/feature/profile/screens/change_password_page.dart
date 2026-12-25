@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/pedding.dart';
 import '../localization/profile_localizations.dart';
 import '../state/profile_controller.dart';
 import '../widgets/profile_button.dart';
@@ -58,7 +59,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       );
       Navigator.of(context).pop(true);
     } else {
-      final error = widget.controller.errorMessage ?? 'Error';
+      final error =
+          widget.controller.errorMessage ?? widget.strings.tr('generic_error');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error)),
       );
@@ -134,7 +136,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                   margin: const EdgeInsets.only(
                                     bottom: AppSizes.md,
                                   ),
-                                  padding: const EdgeInsets.all(AppSizes.sm + 4),
+                                  padding: const EdgeInsets.all(AppPadding.md),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFFDECEC),
                                     borderRadius: BorderRadius.circular(

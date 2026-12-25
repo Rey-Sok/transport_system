@@ -26,6 +26,8 @@ class ProfileHeader extends StatelessWidget {
       ProfileLocaleScope.maybeOf(context)?.locale ?? const Locale('km'),
     );
 
+    final avatarImage = _resolveAvatarImage(profileImage);
+
     return Row(
       children: [
         Stack(
@@ -39,8 +41,15 @@ class ProfileHeader extends StatelessWidget {
               ),
               child: CircleAvatar(
                 radius: 26,
-                backgroundColor: AppColors.surfaceColor,
-                backgroundImage: _resolveAvatarImage(profileImage),
+                backgroundColor: AppColors.iconBackground,
+                backgroundImage: avatarImage,
+                child: avatarImage == null
+                    ? const Icon(
+                        Icons.person_rounded,
+                        color: AppColors.textSecondary,
+                        size: 30,
+                      )
+                    : null,
               ),
             ),
             Positioned(
@@ -67,7 +76,9 @@ class ProfileHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${strings.tr('profile_greeting')}, $displayName',
+                displayName.trim().isEmpty
+                    ? '${strings.tr('profile_greeting')}!'
+                    : '${strings.tr('profile_greeting')}, $displayName',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.heading3.copyWith(
@@ -104,7 +115,7 @@ class ProfileHeader extends StatelessWidget {
     );
   }
 
-  static ImageProvider _resolveAvatarImage(String? path) {
+  static ImageProvider? _resolveAvatarImage(String? path) {
     if (path != null && path.isNotEmpty) {
       if (path.startsWith('http://') || path.startsWith('https://')) {
         return NetworkImage(path);
@@ -114,6 +125,6 @@ class ProfileHeader extends StatelessWidget {
         return FileImage(file);
       }
     }
-    return const AssetImage('assets/image/Profile.PNG');
+    return null;
   }
 }

@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/pedding.dart';
+import '../localization/home_localizations.dart';
 
 class HomeDateField extends StatelessWidget {
   final DateTime date;
   final VoidCallback onTap;
   final bool hasError;
+  final HomeLocalizations strings;
 
   const HomeDateField({
     super.key,
     required this.date,
     required this.onTap,
     this.hasError = false,
+    this.strings = const HomeLocalizations(Locale('km')),
   });
 
   String get _formattedDate {
@@ -25,17 +30,18 @@ class HomeDateField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Departure date',
+      label: strings.tr('depart_date'),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppSizes.radiusSmall),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: const EdgeInsets.all(AppPadding.md),
           decoration: BoxDecoration(
+            color: AppColors.iconBackground,
             border: Border.all(
-              color: hasError ? AppColors.errorColor : Colors.transparent,
+              color: hasError ? AppColors.errorColor : AppColors.borderColor,
             ),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
           ),
           child: Row(
             children: [
@@ -44,7 +50,7 @@ class HomeDateField extends StatelessWidget {
                 size: 20,
                 color: AppColors.textSecondary,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSizes.sm),
               Expanded(
                 child: Text(
                   _formattedDate,

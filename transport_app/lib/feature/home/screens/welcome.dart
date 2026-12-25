@@ -44,16 +44,16 @@ class WelcomeState extends State<WelcomePage> {
 
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppSizes.radiusLarge),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppSizes.radiusLarge),
         onTap: () => selectLanguage(code),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(AppSizes.peddingY),
           decoration: BoxDecoration(
             color: AppColors.cardLen,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppSizes.radiusLarge),
             border: Border.all(
               color: isSelected
                   ? AppColors.secondaryColor
@@ -63,9 +63,9 @@ class WelcomeState extends State<WelcomePage> {
           ),
           child: Row(
             children: [
-              Text(flag, style: const TextStyle(fontSize: 32)),
+              Text(flag, style: AppTextStyles.heading1),
 
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSizes.md),
 
               Expanded(
                 child: Column(
@@ -74,13 +74,13 @@ class WelcomeState extends State<WelcomePage> {
                     Text(
                       title,
                       style: AppTextStyles.heading3.copyWith(
-                        color: Colors.white,
+                        color: AppColors.textOnPrimary,
                       ),
                     ),
                     Text(
                       subtitle,
                       style: AppTextStyles.label.copyWith(
-                        color: Colors.white70,
+                        color: AppColors.textOnPrimary.withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -122,25 +122,25 @@ class WelcomeState extends State<WelcomePage> {
                 height: 130,
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSizes.md),
 
               // ចំណងជើងស្វាគមន៍
               Text(
                 'សូមស្វាគមន៍មកកាន់ CamRide',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.heading2.copyWith(
-                  color: Colors.white,
+                  color: AppColors.textOnPrimary,
                 ),
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSizes.sm + AppSizes.xs),
 
               // ចំណងជើងរង
               Text(
                 'សូមជ្រើសរើសភាសាដែលអ្នកចូលចិត្ត',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.body.copyWith(
-                  color: Colors.white.withValues(alpha: 0.7),
+                  color: AppColors.textOnPrimary.withValues(alpha: 0.7),
                 ),
               ),
 
@@ -154,7 +154,7 @@ class WelcomeState extends State<WelcomePage> {
                 subtitle: 'Khmer',
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSizes.md),
 
               // ភាសាអង់គ្លេស
               _languageCard(
@@ -174,24 +174,24 @@ class WelcomeState extends State<WelcomePage> {
                   onPressed: onContinue,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryColor,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppColors.textOnPrimary,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppSizes.radiusLarge),
                     ),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text('បន្ត', style: AppTextStyles.button),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.arrow_forward, size: 24),
+                      const SizedBox(width: AppSizes.sm),
+                      const Icon(Icons.arrow_forward, size: AppSizes.lg),
                     ],
                   ),
                 ),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSizes.sm),
             ],
           ),
         ),

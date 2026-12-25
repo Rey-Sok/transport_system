@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/pedding.dart';
 import '../data/models/support_info.dart';
 import '../localization/profile_localizations.dart';
 import '../widgets/profile_button.dart';
@@ -37,12 +38,17 @@ class PolicyPage extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(
-                      Icons.chevron_left_rounded,
-                      color: AppColors.textOnPrimary,
-                      size: 30,
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.chevron_left_rounded,
+                        color: AppColors.textOnPrimary,
+                        size: 30,
+                      ),
                     ),
                   ),
                   Expanded(
@@ -74,19 +80,18 @@ class PolicyPage extends StatelessWidget {
             Expanded(
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceColor,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(AppSizes.radiusLarge + 4),
-                  ),
+                margin: const EdgeInsets.symmetric(
+                  horizontal: AppSizes.md,
                 ),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(AppSizes.peddingY),
-                        child: Column(
-                          children: [
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceColor,
+                  borderRadius: BorderRadius.circular(AppSizes.lg),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSizes.peddingY),
+                  child: Column(
+                    children: [
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -99,11 +104,13 @@ class PolicyPage extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,
-                                    vertical: 4,
+                                    vertical: AppSizes.xs,
                                   ),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFE8F5E9),
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(
+                                      AppSizes.radiusSmall,
+                                    ),
                                   ),
                                   child: Text(
                                     strings.tr('official_validity'),
@@ -121,19 +128,19 @@ class PolicyPage extends StatelessWidget {
                               title: strings.tr('policy_section_1_title'),
                               body: strings.tr('policy_section_1_body'),
                             ),
-                            const SizedBox(height: AppSizes.sm + 4),
+                            const SizedBox(height: AppPadding.md),
                             _PolicyCard(
                               number: '2',
                               title: strings.tr('policy_section_2_title'),
                               body: strings.tr('policy_section_2_body'),
                             ),
-                            const SizedBox(height: AppSizes.sm + 4),
+                            const SizedBox(height: AppPadding.md),
                             _PolicyCard(
                               number: '3',
                               title: strings.tr('policy_section_3_title'),
                               body: strings.tr('policy_section_3_body'),
                             ),
-                            const SizedBox(height: AppSizes.sm + 4),
+                            const SizedBox(height: AppPadding.md),
                             _PolicyChecklistCard(
                               number: '4',
                               title: strings.tr('policy_section_4_title'),
@@ -143,7 +150,7 @@ class PolicyPage extends StatelessWidget {
                                 strings.tr('policy_section_4_item_3'),
                               ],
                             ),
-                            const SizedBox(height: AppSizes.sm + 4),
+                            const SizedBox(height: AppPadding.md),
                             _PolicyCard(
                               number: '5',
                               title: strings.tr('policy_section_5_title'),
@@ -212,37 +219,26 @@ class PolicyPage extends StatelessWidget {
                                 ],
                               ),
                             ),
-                          ],
-                        ),
-                      ),
+                      ],
                     ),
-                    Container(
-                      decoration: const BoxDecoration(
-                        color: AppColors.surfaceColor,
-                        border: Border(
-                          top: BorderSide(color: AppColors.borderColor),
-                        ),
-                      ),
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSizes.peddingY,
-                            AppSizes.sm + 4,
-                            AppSizes.peddingY,
-                            AppSizes.md,
-                          ),
-                          child: ProfileButton(
-                            label: strings.tr('accept_and_agree'),
-                            trailingIcon: Icons.check_rounded,
-                            borderRadius: 16,
-                            hasShadow: true,
-                            onPressed: () => Navigator.of(context).pop(true),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
+                ),
+              ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSizes.md,
+                  AppSizes.md,
+                  AppSizes.md,
+                  AppSizes.md,
+                ),
+                child: ProfileButton(
+                  label: strings.tr('accept_and_agree'),
+                  trailingIcon: Icons.check_rounded,
+                  borderRadius: AppSizes.md,
+                  hasShadow: true,
+                  onPressed: () => Navigator.of(context).pop(true),
                 ),
               ),
             ),
@@ -268,7 +264,7 @@ class _PolicyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return ProfileCard(
       padding: const EdgeInsets.all(AppSizes.md),
-      borderRadius: AppSizes.radiusMedium + 4,
+      borderRadius: AppSizes.md,
       color: const Color(0xFFF8FAFC),
       border: Border.all(color: AppColors.borderColor),
       child: Row(
@@ -318,7 +314,7 @@ class _PolicyChecklistCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return ProfileCard(
       padding: const EdgeInsets.all(AppSizes.md),
-      borderRadius: AppSizes.radiusMedium + 4,
+      borderRadius: AppSizes.md,
       color: const Color(0xFFF8FAFC),
       border: Border.all(color: AppColors.borderColor),
       child: Row(
@@ -337,7 +333,7 @@ class _PolicyChecklistCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                for (final item in items) ...[
+                for (var i = 0; i < items.length; i++) ...[
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -349,13 +345,13 @@ class _PolicyChecklistCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          item,
+                          items[i],
                           style: AppTextStyles.caption.copyWith(height: 1.4),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  if (i < items.length - 1) const SizedBox(height: 4),
                 ],
               ],
             ),

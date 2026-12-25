@@ -6,6 +6,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../auth/screens/login.dart';
 import '../data/repositories/api_profile_repository.dart';
 import '../data/services/profile_api_client.dart';
+import '../data/services/profile_local_avatar_storage.dart';
 import '../data/services/profile_token_storage.dart';
 import '../localization/profile_localizations.dart';
 import '../state/profile_controller.dart';
@@ -60,11 +61,15 @@ class _ProfilePageState extends State<ProfilePage> {
           apiClient: ProfileApiClient(tokenStorage: tokenStorage),
           tokenStorage: tokenStorage,
         ),
+        localAvatarStorage: const LocalProfileAvatarStorage(),
       );
     }
 
     _ownsLocaleController = widget.localeController == null;
     _localeController = widget.localeController ?? ProfileLocaleController();
+    if (_ownsLocaleController) {
+      _localeController.loadSavedLocale();
+    }
 
     _controller.loadProfile();
   }
@@ -275,11 +280,13 @@ class _ProfilePageState extends State<ProfilePage> {
                                   trailing: Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 10,
-                                      vertical: 4,
+                                      vertical: AppSizes.xs,
                                     ),
                                     decoration: BoxDecoration(
                                       color: AppColors.timerBackground,
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(
+                                        AppSizes.radiusSmall,
+                                      ),
                                     ),
                                     child: Text(
                                       strings.tr('language_badge'),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/pedding.dart';
 import '../localization/profile_localizations.dart';
 import 'profile_button.dart';
 
@@ -117,7 +118,7 @@ class _LanguageBottomSheetState extends State<LanguageBottomSheet> {
               selected: _selectedCode == 'km',
               onTap: () => setState(() => _selectedCode = 'km'),
             ),
-            const SizedBox(height: AppSizes.sm + 4),
+            const SizedBox(height: AppPadding.md),
             _LanguageOptionCard(
               flag: '🇬🇧',
               title: strings.tr('english_title'),

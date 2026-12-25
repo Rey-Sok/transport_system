@@ -25,13 +25,16 @@ class HomeLocation {
   }
 
   factory HomeLocation.fromJson(Map<String, dynamic> json) {
-    final id = _readInt(json['location_id'], 'location_id');
+    final id = _readInt(
+      json['location_id'] ?? json['locationId'],
+      'location_id',
+    );
     final name = _readString(json['name'], 'name');
 
     return HomeLocation(
       locationId: id,
       name: name,
-      nameKm: _readOptionalString(json['name_km'], 'name_km'),
+      nameKm: _readOptionalString(json['name_km'] ?? json['nameKm'], 'name_km'),
       address: _readOptionalString(json['address'], 'address'),
       latitude: _readOptionalDouble(json['latitude'], 'latitude'),
       longitude: _readOptionalDouble(json['longitude'], 'longitude'),

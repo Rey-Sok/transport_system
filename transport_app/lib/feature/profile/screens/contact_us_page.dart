@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/pedding.dart';
 import '../data/models/support_info.dart';
 import '../localization/profile_localizations.dart';
 import '../widgets/profile_card.dart';
@@ -26,6 +28,16 @@ class ContactUsPage extends StatelessWidget {
     var launched = false;
     if (onLaunchUri != null) {
       launched = await onLaunchUri!(uri);
+    } else {
+      try {
+        launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+        if (!launched) {
+          launched = await launchUrl(uri, mode: LaunchMode.platformDefault);
+        }
+      } catch (e) {
+        debugPrint('ContactUsPage failed to launch $uri: $e');
+        launched = false;
+      }
     }
     if (!launched && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -51,12 +63,17 @@ class ContactUsPage extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(
-                      Icons.chevron_left_rounded,
-                      color: AppColors.textOnPrimary,
-                      size: 30,
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.chevron_left_rounded,
+                        color: AppColors.textOnPrimary,
+                        size: 30,
+                      ),
                     ),
                   ),
                   Expanded(
@@ -91,11 +108,13 @@ class ContactUsPage extends StatelessWidget {
                 decoration: const BoxDecoration(
                   color: AppColors.surfaceColor,
                   borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(AppSizes.radiusLarge + 4),
+                    top: Radius.circular(AppSizes.lg),
                   ),
                 ),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSizes.peddingY),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSizes.peddingY),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -164,7 +183,7 @@ class ContactUsPage extends StatelessWidget {
                             ? supportInfo.workingHoursKm
                             : supportInfo.workingHoursEn,
                       ),
-                      const SizedBox(height: AppSizes.sm + 4),
+                      const SizedBox(height: AppPadding.md),
                       _InfoTileCard(
                         icon: Icons.location_on_outlined,
                         title: strings.tr('head_office'),
@@ -174,6 +193,7 @@ class ContactUsPage extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
                 ),
               ),
             ),
@@ -213,7 +233,7 @@ class _SupportChannelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return ProfileCard(
       padding: const EdgeInsets.all(AppSizes.md),
-      borderRadius: AppSizes.radiusMedium + 4,
+      borderRadius: AppSizes.md,
       color: const Color(0xFFF8FAFC),
       border: Border.all(color: AppColors.borderColor),
       child: Row(
@@ -253,9 +273,14 @@ class _SupportChannelCard extends StatelessWidget {
               backgroundColor: actionColor,
               foregroundColor: AppColors.textOnPrimary,
               elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              minimumSize: const Size(0, 34),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: AppSizes.sm,
+              ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppSizes.radiusLarge),
               ),
             ),
             child: Text(
@@ -287,7 +312,7 @@ class _InfoTileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return ProfileCard(
       padding: const EdgeInsets.all(AppSizes.md),
-      borderRadius: AppSizes.radiusMedium + 4,
+      borderRadius: AppSizes.md,
       color: const Color(0xFFF8FAFC),
       border: Border.all(color: AppColors.borderColor),
       child: Row(

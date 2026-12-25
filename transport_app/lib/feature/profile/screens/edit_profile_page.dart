@@ -1,10 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/pedding.dart';
 import '../data/models/passenger_profile.dart';
 import '../localization/profile_localizations.dart';
 import '../state/profile_controller.dart';
@@ -56,7 +59,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   void initState() {
     super.initState();
-    _initialProfile = widget.controller.profile ??
+    _initialProfile =
+        widget.controller.profile ??
         const PassengerProfile(
           passengerId: 0,
           firstName: '',
@@ -64,10 +68,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
           email: '',
         );
 
-    _lastNameController =
-        TextEditingController(text: _initialProfile.lastName);
-    _firstNameController =
-        TextEditingController(text: _initialProfile.firstName);
+    _lastNameController = TextEditingController(text: _initialProfile.lastName);
+    _firstNameController = TextEditingController(
+      text: _initialProfile.firstName,
+    );
     _selectedGender = _genderCodes.contains(_initialProfile.gender)
         ? _initialProfile.gender!
         : 'MALE';
@@ -75,8 +79,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _dobController = TextEditingController(
       text: _selectedDob != null ? _formatDate(_selectedDob!) : '',
     );
-    _nationalityController =
-        TextEditingController(text: _initialProfile.nationality ?? '');
+    _nationalityController = TextEditingController(
+      text: _initialProfile.nationality ?? '',
+    );
     _phoneController = TextEditingController(
       text: _stripDialCode(_initialProfile.phoneNumber ?? ''),
     );
@@ -190,15 +195,29 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
 
     if (source == null) return;
-    if (widget.onPickAvatar == null) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(strings.tr('photo_picker_unavailable'))),
+    String? path;
+    if (widget.onPickAvatar != null) {
+      path = await widget.onPickAvatar!(source);
+    } else {
+      try {
+        final picker = ImagePicker();
+        final picked = await picker.pickImage(
+          source: source == AvatarSource.camera
+              ? ImageSource.camera
+              : ImageSource.gallery,
+          imageQuality: 85,
+          maxWidth: 1024,
         );
+        path = picked?.path;
+      } on PlatformException {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(strings.tr('photo_picker_unavailable'))),
+          );
+        }
+        return;
       }
-      return;
     }
-    final path = await widget.onPickAvatar!(source);
     if (path != null && path.isNotEmpty && mounted) {
       setState(() => _newAvatarLocalPath = path);
     }
@@ -229,15 +248,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (!mounted) return;
 
     if (ok) {
+      ProfileController.notifyProfileUpdated();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(widget.strings.tr('profile_updated'))),
       );
       Navigator.of(context).pop(true);
     } else {
-      final error = widget.controller.errorMessage ?? 'Error';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      final error =
+          widget.controller.errorMessage ?? widget.strings.tr('generic_error');
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
     }
   }
 
@@ -263,7 +284,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
               strings.tr('discard'),
-              style: const TextStyle(color: AppColors.errorColor),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.errorColor,
+              ),
             ),
           ),
         ],
@@ -275,7 +298,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
-  ImageProvider _resolveAvatar() {
+  ImageProvider? _resolveAvatar() {
     final path = _newAvatarLocalPath ?? _initialProfile.profileImage;
     if (path != null && path.isNotEmpty) {
       if (path.startsWith('http://') || path.startsWith('https://')) {
@@ -286,12 +309,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
         return FileImage(file);
       }
     }
-    return const AssetImage('assets/image/Profile.PNG');
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = widget.strings;
+    final avatarImage = _resolveAvatar();
 
     return PopScope(
       canPop: false,
@@ -383,8 +407,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                 ),
                                 child: CircleAvatar(
                                   radius: 46,
-                                  backgroundColor: AppColors.surfaceColor,
-                                  backgroundImage: _resolveAvatar(),
+                                  backgroundColor: AppColors.iconBackground,
+                                  backgroundImage: avatarImage,
+                                  child: avatarImage == null
+                                      ? const Icon(
+                                          Icons.person_rounded,
+                                          color: AppColors.textSecondary,
+                                          size: 48,
+                                        )
+                                      : null,
                                 ),
                               ),
                               Positioned(
@@ -415,7 +446,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         Text(
                           strings.tr('tap_to_change_photo'),
                           style: AppTextStyles.caption.copyWith(
-                            color: AppColors.textOnPrimary.withValues(alpha: 0.7),
+                            color: AppColors.textOnPrimary.withValues(
+                              alpha: 0.7,
+                            ),
                           ),
                         ),
                         const SizedBox(height: AppSizes.lg),
@@ -432,8 +465,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                       label: strings.tr('last_name'),
                                       validator: (v) =>
                                           (v == null || v.trim().isEmpty)
-                                              ? strings.tr('field_required')
-                                              : null,
+                                          ? strings.tr('field_required')
+                                          : null,
                                     ),
                                   ),
                                   const SizedBox(width: AppSizes.md),
@@ -443,8 +476,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                       label: strings.tr('first_name'),
                                       validator: (v) =>
                                           (v == null || v.trim().isEmpty)
-                                              ? strings.tr('field_required')
-                                              : null,
+                                          ? strings.tr('field_required')
+                                          : null,
                                     ),
                                   ),
                                 ],
@@ -460,8 +493,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                   _GenderChip(
                                     label: strings.tr('gender_male'),
                                     selected: _selectedGender == 'MALE',
-                                    onTap: () =>
-                                        setState(() => _selectedGender = 'MALE'),
+                                    onTap: () => setState(
+                                      () => _selectedGender = 'MALE',
+                                    ),
                                   ),
                                   const SizedBox(width: AppSizes.sm),
                                   _GenderChip(
@@ -509,7 +543,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                   Container(
                                     height: 50,
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
+                                      horizontal: AppPadding.md,
                                     ),
                                     decoration: BoxDecoration(
                                       color: AppColors.iconBackground,
@@ -522,8 +556,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                     ),
                                     child: Row(
                                       children: [
-                                        const Text('🇰🇭',
-                                            style: TextStyle(fontSize: 18)),
+                                        Text(
+                                          '🇰🇭',
+                                          style: AppTextStyles.subtitle,
+                                        ),
                                         const SizedBox(width: 6),
                                         Text(
                                           '+855',
@@ -544,8 +580,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                       controller: _phoneController,
                                       keyboardType: TextInputType.phone,
                                       validator: (v) {
-                                        final digits = (v ?? '')
-                                            .replaceAll(RegExp(r'\s+'), '');
+                                        final digits = (v ?? '').replaceAll(
+                                          RegExp(r'\s+'),
+                                          '',
+                                        );
                                         if (digits.isNotEmpty &&
                                             digits.length < 8) {
                                           return strings.tr('invalid_phone');
@@ -606,7 +644,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             return ProfileButton(
                               label: strings.tr('save_changes'),
                               trailingIcon: Icons.check_rounded,
-                              borderRadius: 16,
+                              borderRadius: AppSizes.md,
                               hasShadow: true,
                               isLoading: widget.controller.isSaving,
                               onPressed: _save,
@@ -619,8 +657,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           child: Text(
                             strings.tr('cancel'),
                             style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.textOnPrimary
-                                  .withValues(alpha: 0.75),
+                              color: AppColors.textOnPrimary.withValues(
+                                alpha: 0.75,
+                              ),
                             ),
                           ),
                         ),
@@ -658,9 +697,7 @@ class _GenderChip extends StatelessWidget {
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected
-                ? AppColors.surfaceColor
-                : AppColors.iconBackground,
+            color: selected ? AppColors.surfaceColor : AppColors.iconBackground,
             borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
             border: Border.all(
               color: selected ? AppColors.primaryColor : AppColors.borderColor,

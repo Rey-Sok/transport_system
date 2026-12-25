@@ -2,9 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cam_ride/feature/profile/data/models/passenger_profile.dart';
 import 'package:cam_ride/feature/profile/data/repositories/mock_profile_repository.dart';
+import 'package:cam_ride/feature/profile/data/services/profile_api_client.dart';
 import 'package:cam_ride/feature/profile/data/services/profile_cache_helper.dart';
+import 'package:cam_ride/feature/profile/data/services/profile_local_avatar_storage.dart';
 import 'package:cam_ride/feature/profile/data/services/profile_token_storage.dart';
 import 'package:cam_ride/feature/profile/localization/profile_localizations.dart';
 import 'package:cam_ride/feature/profile/state/profile_controller.dart';
@@ -218,4 +221,79 @@ void main() {
       expect(await tokenStorage.getAccessToken(), isNull);
     });
   });
+
+  group('LocalProfileAvatarStorage & 501 local fallback', () {
+    late Directory docsDir;
+    late Directory srcDir;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      docsDir = await Directory.systemTemp.createTemp('camride_avatar_docs_');
+      srcDir = await Directory.systemTemp.createTemp('camride_avatar_src_');
+    });
+
+    tearDown(() async {
+      if (await docsDir.exists()) await docsDir.delete(recursive: true);
+      if (await srcDir.exists()) await srcDir.delete(recursive: true);
+    });
+
+    test('LocalProfileAvatarStorage copies file, persists path, and clears it',
+        () async {
+      final storage = LocalProfileAvatarStorage(
+        directoryProvider: () async => docsDir,
+      );
+      final sourceFile = File('${srcDir.path}/picked.png');
+      await sourceFile.writeAsBytes([1, 2, 3, 4]);
+
+      final savedPath = await storage.saveAvatarFile(18, sourceFile.path);
+      expect(savedPath, startsWith(docsDir.path));
+      expect(await File(savedPath).exists(), isTrue);
+      expect(await storage.getSavedAvatarPath(18), savedPath);
+
+      await storage.clearAvatar(18);
+      expect(await File(savedPath).exists(), isFalse);
+      expect(await storage.getSavedAvatarPath(18), isNull);
+    });
+
+    test('ProfileController stores avatar locally when uploadAvatar returns 501',
+        () async {
+      final storage = InMemoryProfileLocalAvatarStorage();
+      final repo = _Upload501MockRepository(
+        tokenStorage: InMemoryProfileTokenStorage(),
+      );
+      final ctrl = ProfileController(
+        repository: repo,
+        cacheHelper: const ProfileCacheHelper(),
+        localAvatarStorage: storage,
+      );
+      addTearDown(ctrl.dispose);
+
+      await ctrl.loadProfile();
+      final ok = await ctrl.updateProfile(
+        ctrl.profile!.copyWith(firstName: 'Updated'),
+        newAvatarLocalPath: '/device/picked.jpg',
+      );
+
+      expect(ok, isTrue);
+      expect(ctrl.profile?.firstName, 'Updated');
+      expect(ctrl.profile?.profileImage, '/device/picked.jpg');
+      expect(await storage.getSavedAvatarPath(1), '/device/picked.jpg');
+
+      // Reloading profile restores local avatar when server returns null
+      await ctrl.loadProfile();
+      expect(ctrl.profile?.profileImage, '/device/picked.jpg');
+    });
+  });
+}
+
+class _Upload501MockRepository extends MockProfileRepository {
+  _Upload501MockRepository({required super.tokenStorage});
+
+  @override
+  Future<String> uploadAvatar(String localFilePath) {
+    throw const ProfileApiException(
+      'Server-side avatar upload is not available yet.',
+      statusCode: 501,
+    );
+  }
 }
